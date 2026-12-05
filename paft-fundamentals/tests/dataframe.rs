@@ -308,6 +308,7 @@ fn statements_row_to_dataframe() {
         net_income_from_continuing_operations: None,
         net_income: None,
         net_income_common_stockholders: None,
+        normalized_net_income: None,
         basic_eps: Some(usd_price(2)),
         diluted_eps: Some(usd_price(2)),
         basic_average_shares: Some(shares("1000000")),
