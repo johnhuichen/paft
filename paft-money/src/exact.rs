@@ -14,11 +14,6 @@ pub fn copy_decimal(value: &Decimal) -> Decimal {
     decimal::clone_decimal(value)
 }
 
-/// Number of fractional digits represented by the active decimal backend.
-pub fn decimal_scale(value: &Decimal) -> i64 {
-    decimal::fractional_digit_count(value)
-}
-
 fn checked_add_decimal_inner(lhs: &Decimal, rhs: &Decimal) -> Option<Decimal> {
     decimal::checked_add(lhs, rhs)
 }
@@ -101,7 +96,7 @@ pub fn canonical_amount_format(amount: &impl CurrencyAmount) -> String {
     canonical_format(amount.raw_amount(), amount.raw_currency())
 }
 
-fn ensure_same_currency(expected: &Currency, found: &Currency) -> Result<(), MoneyError> {
+pub fn ensure_same_currency(expected: &Currency, found: &Currency) -> Result<(), MoneyError> {
     if expected != found {
         return Err(MoneyError::CurrencyMismatch {
             expected: expected.clone(),

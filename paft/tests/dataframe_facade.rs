@@ -1,30 +1,24 @@
 #![cfg(feature = "dataframe")]
 
 use paft::Decimal;
-use paft::prelude::{Currency, ExchangeRate, IsoCurrency, ToDataFrame, ToDataFrameVec};
+use paft::prelude::{Currency, IsoCurrency, Money, ToDataFrame, ToDataFrameVec};
 use paft_decimal::from_minor_units;
 use polars::prelude::{AnyValue, DataType};
 
 #[test]
 fn paft_reexports_dataframe_traits_for_paft_types() {
     fn assert_paft_dataframe<T: paft::dataframe::ToDataFrame + paft::dataframe::Columnar>() {}
-    assert_paft_dataframe::<ExchangeRate>();
+    assert_paft_dataframe::<Money>();
 
-    let rate = ExchangeRate::new(
-        Currency::Iso(IsoCurrency::USD),
-        Currency::Iso(IsoCurrency::EUR),
-        Decimal::from(1),
-    )
-    .unwrap();
+    let money = Money::new(Decimal::from(1), Currency::Iso(IsoCurrency::USD)).unwrap();
 
-    let df = rate.to_dataframe().unwrap();
+    let df = money.to_dataframe().unwrap();
     assert_eq!(df.height(), 1);
     let columns = df.get_column_names();
-    assert!(columns.iter().any(|c| c.as_str() == "from"));
-    assert!(columns.iter().any(|c| c.as_str() == "to"));
-    assert!(columns.iter().any(|c| c.as_str() == "rate"));
+    assert!(columns.iter().any(|c| c.as_str() == "amount"));
+    assert!(columns.iter().any(|c| c.as_str() == "currency"));
 
-    let rows = vec![rate];
+    let rows = vec![money];
     let df = rows.as_slice().to_dataframe().unwrap();
     assert_eq!(df.height(), 1);
 }

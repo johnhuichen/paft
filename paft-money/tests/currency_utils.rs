@@ -247,7 +247,7 @@ fn test_bigdecimal_accepts_large_magnitudes() {
     let currency = Currency::try_from_str("HP18").unwrap();
 
     let amount = "123456789012345678901234567890.123456789012345678";
-    let money = Money::from_canonical_str(amount, currency).unwrap();
+    let money = Money::new(paft_decimal::parse_decimal(amount).unwrap(), currency).unwrap();
     assert_eq!(money.amount().to_string(), amount);
 
     clear_currency_metadata("HP18");

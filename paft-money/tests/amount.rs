@@ -81,7 +81,7 @@ fn scaled_unit_constructors_return_error_on_decimal_overflow() {
 #[test]
 fn monetary_amount_from_money_preserves_currency() {
     let usd = usd();
-    let money = Money::from_canonical_str("10", usd.clone()).unwrap();
+    let money = Money::new(parse_decimal("10"), usd.clone()).unwrap();
     let from_money: MonetaryAmount = money.clone().into();
     assert_eq!(from_money.amount(), money.amount());
     assert_eq!(from_money.currency(), &usd);
@@ -197,14 +197,8 @@ fn price_preserves_market_precision() {
     assert_eq!(price.amount(), parse_decimal("1.3578"));
     assert_eq!(price.format(), "1.3578 USD");
 
-    assert_eq!(
-        Money::from_canonical_str("1.3578", usd()).unwrap_err(),
-        MoneyError::PrecisionExceeded {
-            currency_code: "USD".to_string(),
-            max_scale: 2,
-            actual_scale: 4,
-        }
-    );
+    let money = Money::new(parse_decimal("1.3578"), usd()).unwrap();
+    assert_eq!(money.amount(), parse_decimal("1.3578"));
 
     let rounded_money = price.to_money().unwrap();
     assert_eq!(rounded_money.amount(), parse_decimal("1.36"));

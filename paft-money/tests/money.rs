@@ -1,21 +1,30 @@
 use iso_currency::Currency as IsoCurrency;
-use paft_decimal::{Decimal, RoundingStrategy};
+use paft_decimal::Decimal;
 use paft_money::{
-    Currency, ExchangeRate, Locale, Money, clear_currency_metadata, override_currency_metadata,
+    Currency, Locale, Money, MoneyError, clear_currency_metadata, override_currency_metadata,
     set_currency_metadata,
 };
 use std::str::FromStr;
 
 #[cfg(feature = "dataframe")]
 use paft_decimal as decimal;
+#[cfg(all(feature = "dataframe", feature = "bigdecimal"))]
+use paft_decimal::RoundingStrategy;
 #[cfg(feature = "dataframe")]
 use paft_utils::dataframe::ToDataFrame;
 #[cfg(feature = "dataframe")]
 use std::convert::TryFrom;
 
+fn usd_str(amount: &str) -> Money {
+    Money::new(
+        Decimal::from_str(amount).unwrap(),
+        Currency::Iso(IsoCurrency::USD),
+    )
+    .unwrap()
+}
+
 mod operator_tests {
     use super::*;
-    use paft_money::MoneyError;
 
     fn usd(amount: i64) -> Money {
         Money::new(Decimal::from(amount), Currency::Iso(IsoCurrency::USD)).unwrap()
@@ -53,6 +62,22 @@ mod operator_tests {
     }
 
     #[test]
+    fn results_are_not_rounded_to_minor_units() {
+        assert_eq!(
+            (&usd_str("0.01") / Decimal::from(4)).unwrap(),
+            usd_str("0.0025")
+        );
+        assert_eq!(
+            (&usd_str("1.005") + &usd_str("0.0001")).unwrap(),
+            usd_str("1.0051")
+        );
+        assert_eq!(
+            (&usd_str("1.25") * Decimal::from_str("0.333").unwrap()).unwrap(),
+            usd_str("0.41625")
+        );
+    }
+
+    #[test]
     fn div_by_zero_scalar_errors() {
         assert!(matches!(
             &usd(100) / Decimal::from(0),
@@ -66,6 +91,18 @@ mod operator_tests {
         let max = Money::new(Decimal::MAX, Currency::Iso(IsoCurrency::JPY)).unwrap();
         assert!(matches!(
             &max * Decimal::from(2),
+            Err(MoneyError::ConversionError)
+        ));
+    }
+
+    #[cfg(not(feature = "bigdecimal"))]
+    #[test]
+    fn div_overflow_errors() {
+        let max = Money::new(Decimal::MAX, Currency::Iso(IsoCurrency::USD)).unwrap();
+        let tenth = Decimal::from_str("0.1").unwrap();
+        assert!(matches!(&max / tenth, Err(MoneyError::ConversionError)));
+        assert!(matches!(
+            &max / &usd_str("0.1"),
             Err(MoneyError::ConversionError)
         ));
     }
@@ -93,24 +130,12 @@ mod operator_tests {
 }
 
 #[test]
-fn test_as_minor_units_basic() {
-    let usd_123_45 = Money::new(
-        Decimal::from_str("123.45").unwrap(),
-        Currency::Iso(IsoCurrency::USD),
-    )
-    .unwrap();
-    assert_eq!(usd_123_45.as_minor_units().unwrap(), 12345i128);
-}
-
-#[test]
 fn money_to_f64_returns_the_amount_as_a_float() {
-    let usd = |amount: &str| Money::from_canonical_str(amount, Currency::Iso(IsoCurrency::USD));
+    assert_eq!(usd_str("123.25").to_f64(), Some(123.25));
+    assert_eq!(usd_str("-0.5").to_f64(), Some(-0.5));
+    assert_eq!(usd_str("0").to_f64(), Some(0.0));
 
-    assert_eq!(usd("123.25").unwrap().to_f64(), Some(123.25));
-    assert_eq!(usd("-0.5").unwrap().to_f64(), Some(-0.5));
-    assert_eq!(usd("0").unwrap().to_f64(), Some(0.0));
-
-    let approx = usd("123.45").unwrap().to_f64().unwrap();
+    let approx = usd_str("123.45").to_f64().unwrap();
     assert!((approx - 123.45).abs() < 1e-9);
 }
 
@@ -118,174 +143,34 @@ fn set_test_metadata(code: &str, minor_units: u8) {
     set_currency_metadata(code, code, minor_units, code, true, Locale::EnUs).unwrap();
 }
 
-fn override_test_metadata(code: &str, minor_units: u8) {
-    override_currency_metadata(code, code, minor_units, code, true, Locale::EnUs).unwrap();
-}
-
 #[test]
-fn money_as_minor_units_uses_captured_scale_after_metadata_override_and_clear() {
-    let code = "money_scale_freeze";
+fn money_new_requires_currency_metadata() {
+    let code = "money_no_metadata";
     clear_currency_metadata(code);
-    set_test_metadata(code, 3);
-
     let currency = Currency::other(code).unwrap();
-    let money = Money::from_canonical_str("1.234", currency.clone()).unwrap();
-    assert_eq!(money.minor_units(), 3);
-
-    override_test_metadata(code, 2);
-    assert_eq!(currency.decimal_places().unwrap(), 2);
-    assert_eq!(money.as_minor_units().unwrap(), 1234);
-
-    clear_currency_metadata(code);
-    assert!(currency.decimal_places().is_err());
-    assert_eq!(money.as_minor_units().unwrap(), 1234);
-}
-
-#[test]
-fn money_arithmetic_rejects_same_currency_with_different_captured_scales() {
-    let code = "money_scale_mismatch";
-    clear_currency_metadata(code);
-    set_test_metadata(code, 3);
-
-    let currency = Currency::other(code).unwrap();
-    let old_scale = Money::from_canonical_str("1.234", currency.clone()).unwrap();
-
-    override_test_metadata(code, 2);
-    let new_scale = Money::from_canonical_str("1.23", currency).unwrap();
-
-    let err = old_scale.try_add(&new_scale).unwrap_err();
     assert!(matches!(
-        err,
-        paft_money::MoneyError::MinorUnitMismatch {
-            expected_scale: 3,
-            found_scale: 2,
-            ..
-        }
+        Money::new(Decimal::from(1), currency),
+        Err(MoneyError::MetadataNotFound { .. })
     ));
+}
+
+#[test]
+fn money_value_survives_metadata_override_and_clear() {
+    let code = "money_scale_change";
+    clear_currency_metadata(code);
+    set_test_metadata(code, 3);
+
+    let currency = Currency::other(code).unwrap();
+    let amount = || Decimal::from_str("1.23456").unwrap();
+    let money = Money::new(amount(), currency.clone()).unwrap();
+
+    override_currency_metadata(code, code, 2, code, true, Locale::EnUs).unwrap();
+    let other = Money::new(Decimal::from_str("1.2").unwrap(), currency).unwrap();
+    assert_eq!(money.amount(), amount());
+    assert!((&money + &other).is_ok());
 
     clear_currency_metadata(code);
-}
-
-#[test]
-fn test_exchange_rate_creation() {
-    // Valid exchange rate should work
-    let rate = ExchangeRate::new(
-        Currency::Iso(IsoCurrency::USD),
-        Currency::Iso(IsoCurrency::EUR),
-        Decimal::from_str("0.85").unwrap(),
-    )
-    .unwrap();
-    assert_eq!(rate.from(), &Currency::Iso(IsoCurrency::USD));
-    assert_eq!(rate.to(), &Currency::Iso(IsoCurrency::EUR));
-    assert_eq!(rate.rate(), Decimal::from_str("0.85").unwrap());
-}
-
-#[test]
-fn test_try_convert_respects_target_precision() {
-    let jpy = Money::new(Decimal::from(1000), Currency::Iso(IsoCurrency::JPY)).unwrap();
-    let rate = ExchangeRate::new(
-        Currency::Iso(IsoCurrency::JPY),
-        Currency::Iso(IsoCurrency::USD),
-        Decimal::from_str("0.0089").unwrap(),
-    )
-    .unwrap();
-
-    let usd = jpy.try_convert(&rate).unwrap();
-
-    assert_eq!(usd.currency(), &Currency::Iso(IsoCurrency::USD));
-    assert_eq!(usd.amount(), Decimal::from_str("8.90").unwrap());
-    assert_eq!(usd.as_minor_units().unwrap(), 890i128);
-
-    let eth_ten = Money::new(Decimal::from(10), Currency::ETH).unwrap();
-    assert_eq!(
-        eth_ten.as_minor_units().unwrap(),
-        10_000_000_000_000_000_000i128
-    );
-}
-
-#[test]
-fn test_try_convert_with_custom_rounding_strategy() {
-    let eur = Money::new(
-        Decimal::from_str("1.00").unwrap(),
-        Currency::Iso(IsoCurrency::EUR),
-    )
-    .unwrap();
-    let rate = ExchangeRate::new(
-        Currency::Iso(IsoCurrency::EUR),
-        Currency::Iso(IsoCurrency::USD),
-        Decimal::from_str("1.015").unwrap(),
-    )
-    .unwrap();
-
-    let default = eur.try_convert(&rate).unwrap();
-    assert_eq!(default.amount(), Decimal::from_str("1.02").unwrap());
-
-    let toward_zero = eur
-        .try_convert_with(&rate, RoundingStrategy::MidpointTowardZero)
-        .unwrap();
-    assert_eq!(toward_zero.amount(), Decimal::from_str("1.01").unwrap());
-}
-
-#[test]
-fn test_from_minor_units_large_precision() {
-    let wei: i128 = 1_234_567_890_123_456_789;
-    let eth = Money::from_minor_units(wei, Currency::ETH).unwrap();
-
-    assert_eq!(eth.currency(), &Currency::ETH);
-    assert_eq!(eth.as_minor_units().unwrap(), wei);
-    assert_eq!(
-        eth.amount(),
-        Decimal::from_str("1.234567890123456789").unwrap()
-    );
-}
-
-#[cfg(not(feature = "bigdecimal"))]
-#[test]
-fn money_from_minor_units_returns_error_on_decimal_overflow() {
-    let err = Money::from_minor_units(i128::MAX, Currency::Iso(IsoCurrency::USD)).unwrap_err();
-    assert!(matches!(err, paft_money::MoneyError::ConversionError));
-}
-
-#[test]
-fn test_money_minor_units_boundary_precisions() {
-    // 0 decimals (JPY)
-    let jpy_minor = 42i128;
-    let jpy = Money::from_minor_units(jpy_minor, Currency::Iso(IsoCurrency::JPY)).unwrap();
-    assert_eq!(jpy.currency(), &Currency::Iso(IsoCurrency::JPY));
-    assert_eq!(jpy.as_minor_units().unwrap(), jpy_minor);
-    assert_eq!(jpy.amount(), Decimal::from(jpy_minor));
-
-    // 8 decimals (BTC)
-    let sats = 12_345_678i128;
-    let btc = Money::from_minor_units(sats, Currency::BTC).unwrap();
-    assert_eq!(btc.currency(), &Currency::BTC);
-    assert_eq!(btc.as_minor_units().unwrap(), sats);
-    assert_eq!(btc.amount(), Decimal::from_str("0.12345678").unwrap());
-
-    // 12 decimals (XMR)
-    let atomic_units = 1_234_567_890_123i128;
-    let xmr = Money::from_minor_units(atomic_units, Currency::XMR).unwrap();
-    assert_eq!(xmr.currency(), &Currency::XMR);
-    assert_eq!(xmr.as_minor_units().unwrap(), atomic_units);
-    assert_eq!(xmr.amount(), Decimal::from_str("1.234567890123").unwrap());
-
-    // 18 decimals (ETH)
-    let wei = 1_000_000_000_000_000_000i128;
-    let eth = Money::from_minor_units(wei, Currency::ETH).unwrap();
-    assert_eq!(eth.currency(), &Currency::ETH);
-    assert_eq!(eth.as_minor_units().unwrap(), wei);
-    assert_eq!(eth.amount(), Decimal::from(1));
-}
-
-#[test]
-fn test_money_respects_builtin_usdc_override() {
-    let usdc = Currency::try_from_str("USDC").unwrap();
-    let microscopic = 1_500_000i128; // 1.5 USDC with 6 decimal places
-    let money = Money::from_minor_units(microscopic, usdc.clone()).unwrap();
-
-    assert_eq!(money.currency(), &usdc);
-    assert_eq!(money.as_minor_units().unwrap(), microscopic);
-    assert_eq!(money.amount(), Decimal::from_str("1.5").unwrap());
+    assert_eq!(money.amount(), amount());
 }
 
 #[test]
@@ -382,67 +267,12 @@ fn test_money_dataframe_bigdecimal_backend() {
 }
 
 #[test]
-fn money_new_exact_rejects_overprecise_input() {
-    let amount = Decimal::from_str("1.234").unwrap();
-    let err = Money::new_exact(amount, Currency::Iso(IsoCurrency::USD)).unwrap_err();
-    match err {
-        paft_money::MoneyError::PrecisionExceeded {
-            currency_code,
-            max_scale,
-            actual_scale,
-        } => {
-            assert_eq!(currency_code, "USD");
-            assert_eq!(max_scale, 2);
-            assert_eq!(actual_scale, 3);
-        }
-        other => panic!("unexpected error: {other:?}"),
-    }
-}
-
-#[test]
-fn money_new_exact_accepts_trailing_zeros() {
-    let amount = Decimal::from_str("1.230").unwrap();
-    let money = Money::new_exact(amount, Currency::Iso(IsoCurrency::USD)).unwrap();
-    let canonical = Money::from_canonical_str("1.23", Currency::Iso(IsoCurrency::USD)).unwrap();
-    assert_eq!(money, canonical);
-}
-
-#[test]
-fn money_new_still_rounds() {
-    let rounded = Money::new(
-        Decimal::from_str("1.234").unwrap(),
-        Currency::Iso(IsoCurrency::USD),
-    )
-    .unwrap();
-    assert_eq!(rounded.amount(), Decimal::from_str("1.23").unwrap());
-
-    let rounded_up = Money::new(
-        Decimal::from_str("1.235").unwrap(),
-        Currency::Iso(IsoCurrency::USD),
-    )
-    .unwrap();
-    assert_eq!(rounded_up.amount(), Decimal::from_str("1.24").unwrap());
-}
-
-#[test]
-fn money_from_canonical_str_defers_to_new_exact() {
-    let ok = Money::from_canonical_str("1.23", Currency::Iso(IsoCurrency::USD)).unwrap();
-    assert_eq!(ok.amount(), Decimal::from_str("1.23").unwrap());
-
-    let err = Money::from_canonical_str("1.234", Currency::Iso(IsoCurrency::USD)).unwrap_err();
-    assert!(matches!(
-        err,
-        paft_money::MoneyError::PrecisionExceeded { .. }
-    ));
-}
-
-#[test]
 fn money_hash_eq_consistency_across_scales() {
     use std::collections::hash_map::DefaultHasher;
     use std::hash::{Hash, Hasher};
 
-    let trailing = Money::from_canonical_str("1.230", Currency::Iso(IsoCurrency::USD)).unwrap();
-    let canonical = Money::from_canonical_str("1.23", Currency::Iso(IsoCurrency::USD)).unwrap();
+    let trailing = usd_str("1.230");
+    let canonical = usd_str("1.23");
 
     assert_eq!(trailing, canonical);
 
@@ -451,216 +281,48 @@ fn money_hash_eq_consistency_across_scales() {
     let mut hasher_b = DefaultHasher::new();
     canonical.hash(&mut hasher_b);
     assert_eq!(hasher_a.finish(), hasher_b.finish());
-}
 
-#[test]
-fn money_serde_rejects_overprecise_amount() {
-    // Bypass the Money struct's own constructors and feed serde a value
-    // whose scale exceeds the captured minor-unit scale. Without the custom
-    // Deserialize impl this would silently produce a malformed Money; with it,
-    // serde returns an error.
-    let raw = "{\"amount\":\"1.234\",\"currency\":\"USD\",\"minor_units\":2}";
-    let err = serde_json::from_str::<Money>(raw).unwrap_err();
-    assert!(
-        err.to_string().contains("precision exceeded"),
-        "unexpected error: {err}"
+    assert_ne!(
+        usd_str("1.23"),
+        Money::new(
+            Decimal::from_str("1.23").unwrap(),
+            Currency::Iso(IsoCurrency::EUR)
+        )
+        .unwrap()
     );
 }
 
 #[test]
-fn money_serde_accepts_trailing_zero_amount() {
-    let raw = "{\"amount\":\"1.230\",\"currency\":\"USD\",\"minor_units\":2}";
+fn money_serializes_amount_and_currency_only() {
+    let json = serde_json::to_string(&usd_str("1.2345")).unwrap();
+    assert_eq!(json, "{\"amount\":\"1.2345\",\"currency\":\"USD\"}");
+}
+
+#[test]
+fn money_serde_accepts_any_precision() {
+    let raw = "{\"amount\":\"1.23456789\",\"currency\":\"USD\"}";
     let money: Money = serde_json::from_str(raw).unwrap();
-    let expected = Money::from_canonical_str("1.23", Currency::Iso(IsoCurrency::USD)).unwrap();
-    assert_eq!(money, expected);
+    assert_eq!(money, usd_str("1.23456789"));
 }
 
 #[test]
-fn money_serde_preserves_captured_scale_without_current_metadata() {
-    let code = "money_serde_freeze";
+fn money_serde_accepts_and_ignores_minor_units() {
+    let raw = "{\"amount\":\"1.234\",\"currency\":\"USD\",\"minor_units\":2}";
+    let money: Money = serde_json::from_str(raw).unwrap();
+    assert_eq!(money, usd_str("1.234"));
+
+    let trailing = "{\"amount\":\"1.230\",\"currency\":\"USD\",\"minor_units\":2}";
+    let money: Money = serde_json::from_str(trailing).unwrap();
+    assert_eq!(money, usd_str("1.23"));
+}
+
+#[test]
+fn money_serde_loads_without_current_metadata() {
+    let code = "money_serde_no_metadata";
     clear_currency_metadata(code);
-    set_test_metadata(code, 3);
 
-    let currency = Currency::other(code).unwrap();
-    let original = Money::from_canonical_str("1.234", currency.clone()).unwrap();
-    let json = serde_json::to_string(&original).unwrap();
-
-    clear_currency_metadata(code);
-    assert!(currency.decimal_places().is_err());
-
-    let decoded: Money = serde_json::from_str(&json).unwrap();
-    assert_eq!(decoded, original);
-    assert_eq!(decoded.minor_units(), 3);
-    assert_eq!(decoded.as_minor_units().unwrap(), 1234);
-}
-
-#[test]
-fn money_serde_rejects_current_metadata_scale_conflict() {
-    let code = "money_serde_conflict";
-    clear_currency_metadata(code);
-    set_test_metadata(code, 2);
-
-    let raw = "{\"amount\":\"1.23\",\"currency\":\"MONEY_SERDE_CONFLICT\",\"minor_units\":3}";
-    let err = serde_json::from_str::<Money>(raw).unwrap_err();
-    assert!(
-        err.to_string().contains("minor-unit scale mismatch"),
-        "unexpected error: {err}"
-    );
-
-    clear_currency_metadata(code);
-}
-
-#[test]
-fn money_serde_rejects_missing_minor_units() {
-    let raw = "{\"amount\":\"12.34\",\"currency\":\"USD\"}";
-    let err = serde_json::from_str::<Money>(raw).unwrap_err();
-    assert!(
-        err.to_string().contains("missing field `minor_units`"),
-        "unexpected error: {err}"
-    );
-}
-
-#[test]
-fn money_serde_rejects_unknown_fields() {
-    let raw = "{\"amount\":\"12.34\",\"currency\":\"USD\",\"minor_units\":2,\"extra\":true}";
-    let err = serde_json::from_str::<Money>(raw).unwrap_err();
-    assert!(
-        err.to_string().contains("unknown field `extra`"),
-        "unexpected error: {err}"
-    );
-}
-
-#[test]
-fn exchange_rate_new_accepts_identity_with_one() {
-    let rate = ExchangeRate::new(
-        Currency::Iso(IsoCurrency::USD),
-        Currency::Iso(IsoCurrency::USD),
-        Decimal::from(1),
-    )
-    .unwrap();
-    assert_eq!(rate.rate(), Decimal::from(1));
-
-    let usd = Money::new(Decimal::from(100), Currency::Iso(IsoCurrency::USD)).unwrap();
-    let converted = usd.try_convert(&rate).unwrap();
-    assert_eq!(converted, usd);
-}
-
-#[test]
-fn exchange_rate_new_rejects_identity_with_non_one() {
-    let err = ExchangeRate::new(
-        Currency::Iso(IsoCurrency::USD),
-        Currency::Iso(IsoCurrency::USD),
-        Decimal::from_str("1.5").unwrap(),
-    )
-    .unwrap_err();
-    assert!(matches!(
-        err,
-        paft_money::MoneyError::InvalidExchangeRate { .. }
-    ));
-}
-
-#[test]
-fn exchange_rate_new_rejects_negative_or_zero_rate() {
-    assert!(matches!(
-        ExchangeRate::new(
-            Currency::Iso(IsoCurrency::USD),
-            Currency::Iso(IsoCurrency::EUR),
-            Decimal::from(0),
-        )
-        .unwrap_err(),
-        paft_money::MoneyError::InvalidExchangeRate { .. }
-    ));
-    assert!(matches!(
-        ExchangeRate::new(
-            Currency::Iso(IsoCurrency::USD),
-            Currency::Iso(IsoCurrency::EUR),
-            Decimal::from(-1),
-        )
-        .unwrap_err(),
-        paft_money::MoneyError::InvalidExchangeRate { .. }
-    ));
-}
-
-#[test]
-fn exchange_rate_serde_rejects_invalid_payload() {
-    // Negative rate would have been accepted by `#[derive(Deserialize)]`
-    // before; the custom Deserialize impl now routes through
-    // `ExchangeRate::new` and surfaces the validation error.
-    let raw = "{\"from\":\"USD\",\"to\":\"EUR\",\"rate\":\"-1\"}";
-    assert!(serde_json::from_str::<ExchangeRate>(raw).is_err());
-
-    // Identity with non-1 rate is also rejected.
-    let raw_identity = "{\"from\":\"USD\",\"to\":\"USD\",\"rate\":\"2\"}";
-    assert!(serde_json::from_str::<ExchangeRate>(raw_identity).is_err());
-
-    // Zero rate is rejected.
-    let raw_zero = "{\"from\":\"USD\",\"to\":\"EUR\",\"rate\":\"0\"}";
-    assert!(serde_json::from_str::<ExchangeRate>(raw_zero).is_err());
-}
-
-#[test]
-fn exchange_rate_serde_rejects_unknown_fields() {
-    let raw = "{\"from\":\"USD\",\"to\":\"EUR\",\"rate\":\"0.9\",\"source\":\"provider\"}";
-    let err = serde_json::from_str::<ExchangeRate>(raw).unwrap_err();
-    assert!(
-        err.to_string().contains("unknown field `source`"),
-        "unexpected error: {err}"
-    );
-}
-
-#[test]
-fn exchange_rate_serde_accepts_valid_payload() {
-    let raw = "{\"from\":\"USD\",\"to\":\"EUR\",\"rate\":\"0.9\"}";
-    let parsed: ExchangeRate = serde_json::from_str(raw).unwrap();
-    assert_eq!(parsed.from(), &Currency::Iso(IsoCurrency::USD));
-    assert_eq!(parsed.to(), &Currency::Iso(IsoCurrency::EUR));
-    assert_eq!(parsed.rate(), Decimal::from_str("0.9").unwrap());
-}
-
-#[cfg(not(feature = "bigdecimal"))]
-#[test]
-fn money_try_div_returns_error_on_decimal_overflow() {
-    let currency = Currency::Iso(IsoCurrency::USD);
-    let money = Money::new_exact(Decimal::MAX, currency.clone()).unwrap();
-    let divisor = Decimal::from_str("0.1").unwrap();
-
-    let err = money.try_div(&divisor).unwrap_err();
-    assert!(matches!(err, paft_money::MoneyError::ConversionError));
-
-    let divisor_money = Money::new_exact(Decimal::from_str("0.1").unwrap(), currency).unwrap();
-    let err = money.try_div_money(&divisor_money).unwrap_err();
-    assert!(matches!(err, paft_money::MoneyError::ConversionError));
-}
-
-#[cfg(not(feature = "bigdecimal"))]
-#[test]
-fn money_as_minor_units_returns_error_on_overflow() {
-    use std::str::FromStr;
-
-    // ETH has 18 decimal places, so the multiplier is 10^18. A value just
-    // shy of `i128::MAX / 10^18` already pushes the conversion close to
-    // the i128 bound; the constant below is well past `i128::MAX` once
-    // multiplied. With unchecked `*`, this used to panic; now it surfaces
-    // as ConversionError.
-    let huge = Decimal::from_str("99999999999999999999.123456789012345678").unwrap();
-    let money = Money::new(huge, Currency::ETH).unwrap();
-    let err = money.as_minor_units().unwrap_err();
-    assert!(matches!(err, paft_money::MoneyError::ConversionError));
-}
-
-#[cfg(feature = "bigdecimal")]
-#[test]
-fn money_as_minor_units_returns_error_on_i128_overflow_under_bigdecimal() {
-    use std::str::FromStr;
-
-    // BigDecimal has unbounded precision, so the *multiplication* never
-    // overflows. The conversion to `i128`, however, can still fail when
-    // the scaled value exceeds the `i128` range — and that path must
-    // still surface as ConversionError, not a panic.
-    let huge =
-        Decimal::from_str("999999999999999999999999999999999999999999999999.123456789012345678")
-            .unwrap();
-    let money = Money::new(huge, Currency::ETH).unwrap();
-    let err = money.as_minor_units().unwrap_err();
-    assert!(matches!(err, paft_money::MoneyError::ConversionError));
+    let raw = "{\"amount\":\"1.234\",\"currency\":\"MONEY_SERDE_NO_METADATA\",\"minor_units\":3}";
+    let money: Money = serde_json::from_str(raw).unwrap();
+    assert_eq!(money.amount(), Decimal::from_str("1.234").unwrap());
+    assert_eq!(money.currency(), &Currency::other(code).unwrap());
 }

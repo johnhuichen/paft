@@ -52,13 +52,13 @@ agree on.
 
 The workspace is on the v0.9.0 line. The `paft` facade enables domain, market,
 and fundamentals types by default; aggregate snapshots, prediction-market
-models, DataFrame export, tracing, formatting, and backend choices are opt-in.
+models, DataFrame export, tracing, and backend choices are opt-in.
 
 | Crate README | Role |
 | --- | --- |
 | [`paft`](paft/README.md) | Facade crate for applications that want one dependency, common re-exports, forwarded features, and runnable examples. |
 | [`paft-domain`](paft-domain/README.md) | Instruments, exchanges, asset kinds, market state, reporting/calendar periods, horizons, and validated security identifiers. |
-| [`paft-money`](paft-money/README.md) | Currency, money, price, quantity, settlement scale, runtime currency metadata, and optional localized formatting. |
+| [`paft-money`](paft-money/README.md) | Currency, full-precision money with checked operators, price, quantity, and runtime currency metadata. |
 | [`paft-decimal`](paft-decimal/README.md) | Backend-agnostic decimal alias and helpers, constrained decimal newtypes, canonical string serde, and decimal128 support. |
 | [`paft-market`](paft-market/README.md) | Quotes, candles, history, order books, options, news, search, downloads, and validated market request builders. |
 | [`paft-fundamentals`](paft-fundamentals/README.md) | Profiles, statements, analysis rows, holders, ESG, key statistics, and related helper models. |
@@ -160,7 +160,6 @@ workspace level, the optional feature families are:
 - DataFrame export through Polars and shared `ToDataFrame` traits.
 - `bigdecimal` as an alternate decimal backend to the default
   `rust_decimal` backend.
-- Locale-aware money formatting and strict parsing.
 - Feature-gated `tracing` spans in selected constructors, validators, parsers,
   and money operations. No subscriber is bundled.
 - Optional aggregate snapshot and prediction-market model crates through the

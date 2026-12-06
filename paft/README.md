@@ -67,7 +67,6 @@ Features
 - `prediction`: prediction-market venue/id, event/market metadata, fixed-point price, book, quote, and trade types
 - `dataframe`: Polars DataFrame traits and implementations for enabled paft types
 - `bigdecimal`: switch the shared decimal backend from `rust_decimal` to `bigdecimal`
-- `money-formatting`: locale-aware `Money` formatting and strict parsing APIs
 - `tracing`: lightweight instrumentation in selected constructors and validators
 - `full`: convenience bundle for `domain`, `market`, `fundamentals`, `aggregates`, `prediction`, and `dataframe`
 
@@ -143,30 +142,6 @@ let df = quotes.to_dataframe()?;
 Contextual price fields flatten into amount columns such as `price.amount`;
 the containing record carries denomination in its `currency` column. Provider
 metadata columns are namespaced under `provider.*`.
-
-Money formatting
-----------------
-
-Enable `money-formatting` when you need localized presentation or strict
-locale-aware parsing. Canonical `Display` remains stable as `"<amount> <CODE>"`.
-
-```toml
-[dependencies]
-paft = { version = "0.9.0", features = ["money-formatting"] }
-```
-
-```rust
-use paft::prelude::{Currency, IsoCurrency, Locale, Money};
-
-let usd = Currency::Iso(IsoCurrency::USD);
-let money = Money::from_canonical_str("1234.56", usd.clone())?;
-
-assert_eq!(money.format(), "1234.56 USD");
-assert_eq!(money.format_with_locale(Locale::EnUs)?, "$1,234.56");
-
-let parsed = Money::from_str_locale("$1,234.56", usd, Locale::EnUs)?;
-assert_eq!(parsed, money);
-```
 
 Examples
 --------

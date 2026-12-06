@@ -8,11 +8,11 @@ Currency and money primitives for the paft ecosystem.
 [![Downloads](https://img.shields.io/crates/d/paft-money)](https://crates.io/crates/paft-money)
 
 - `Currency` with ISO 4217 integration, built-in non-ISO codes, and typed fallback codes
-- `Money` for settled/payable amounts with captured minor-unit scale
+- `Money` for full-precision currency amounts with checked arithmetic operators
 - `Price` and `MonetaryAmount` for full-precision quoted values and exact totals
 - `PriceAmount` and `QuantityAmount` for contextual market payload amounts
 - Runtime metadata overlays for ISO-None codes such as `XAU`/`XDR` and custom currencies
-- Optional locale-aware formatting, DataFrame export, tracing, and `bigdecimal` backend support
+- Optional DataFrame export, tracing, and `bigdecimal` backend support
 
 Install
 -------
@@ -47,19 +47,11 @@ paft-money = { version = "0.9.0", features = ["dataframe"] }
 paft-utils = { version = "0.9.0", default-features = false, features = ["dataframe"] } # trait imports for direct users
 ```
 
-With locale-aware formatting:
-
-```toml
-[dependencies]
-paft-money = { version = "0.9.0", features = ["money-formatting"] }
-```
-
 Features
 --------
 
 - `bigdecimal`: switch to arbitrary precision decimals
 - `dataframe`: Polars integration for money types; direct users import `ToDataFrame`/`ToDataFrameVec` from `paft_utils::dataframe`
-- `money-formatting`: locale-aware formatting and strict parsing for `Money`
 - `tracing`: enable lightweight instrumentation on constructors, parsers, currency metadata helpers, and money operations
 
 Quickstart
@@ -67,7 +59,7 @@ Quickstart
 
 Choose the level of structure you need:
 
-- `Money` carries a currency and enforces settlement minor units
+- `Money` carries a currency, keeps full precision, and has checked arithmetic operators
 - `Price` carries a currency and preserves provider quote precision
 - `MonetaryAmount` carries a currency and preserves exact totals/intermediates until final settlement rounding
 - `PriceAmount` carries only the decimal amount; attach a currency with `with_currency` when it needs to stand alone
@@ -76,7 +68,7 @@ Choose the level of structure you need:
 ```rust
 use paft_decimal::{self as decimal, RoundingStrategy};
 use paft_money::{
-    Currency, IsoCurrency, MonetaryAmount, MoneyError, Price, PriceAmount, QuantityAmount,
+    Currency, IsoCurrency, MonetaryAmount, Money, MoneyError, Price, PriceAmount, QuantityAmount,
 };
 
 fn run() -> Result<(), MoneyError> {
@@ -96,70 +88,56 @@ fn run() -> Result<(), MoneyError> {
     )?;
     assert_eq!(money.format(), "3.4 USD");
 
-    let tax = Money::from_canonical_str("0.10", Currency::Iso(IsoCurrency::USD))?;
-    let total = money.try_add(&tax)?;
+    let tax = Money::new(decimal::parse_decimal("0.10").unwrap(), Currency::Iso(IsoCurrency::USD))?;
+    let total = (&money + &tax)?;
     assert_eq!(total.format(), "3.5 USD");
+
+    // Money arithmetic keeps the exact result; round only when formatting output.
+    let per_unit = (&total / decimal::parse_decimal("8").unwrap())?;
+    assert_eq!(per_unit.format(), "0.4375 USD");
     Ok(())
 }
 
 run().unwrap();
 ```
 
-Money Scale
------------
+Money Precision and Serde
+-------------------------
 
-`Money` captures the resolved minor-unit scale when it is constructed and
-serializes that scale with the amount and currency:
+`Money` stores an amount and a currency. Construction and every operation keep
+the exact amount; nothing is rounded to the currency's minor units. The
+operators `&a + &b`, `&a - &b`, `&a * d`, `&a / d` and `&a / &b` return a
+`Result` instead of panicking: they fail on a currency mismatch, a zero
+divisor, or overflow of the decimal backend.
+
+`Money` serializes as:
 
 ```json
-{"amount":"12.34","currency":"USD","minor_units":2}
+{"amount":"12.34","currency":"USD"}
 ```
 
-The `minor_units` field is the scale captured when the value was constructed,
-and it participates in equality, hashing, `as_minor_units()`, and arithmetic
-compatibility. Deserialization validates the amount against the serialized
-scale. If current metadata exists for the currency and disagrees with the
-serialized scale, the payload is rejected; if metadata is absent for a custom
-or ISO-None currency, the serialized scale is enough to restore the captured
-settlement semantics.
+Equality and hashing compare the numeric value, ignoring trailing zeros, and
+the currency. Deserialization accepts an amount of any precision, and accepts
+and ignores the `minor_units` key that earlier versions wrote.
 
 Currency Metadata
 -----------------
 
 For ISO codes without a prescribed minor-unit exponent, or for custom
-currencies, register metadata before constructing settlement `Money`:
+currencies, register metadata before constructing `Money`:
 
 ```rust
+use paft_decimal::parse_decimal;
 use paft_money::{Currency, Locale, Money, set_currency_metadata};
 
 set_currency_metadata("XAU", "Gold", 3, "XAU", true, Locale::EnUs).unwrap();
 
-let gold = Money::from_canonical_str("1.234", Currency::try_from_str("XAU").unwrap()).unwrap();
-assert_eq!(gold.as_minor_units().unwrap(), 1234);
+let gold = Money::new(parse_decimal("1.2345").unwrap(), Currency::try_from_str("XAU").unwrap()).unwrap();
+assert_eq!(gold.format(), "1.2345 XAU");
 ```
 
 `set_currency_metadata` refuses to change an already-known scale. Use
-`override_currency_metadata` only when a scale change is intentional; existing
-`Money` values keep their captured scale.
-
-Locale-aware formatting
------------------------
-
-When you enable `money-formatting`, localized output lives behind explicit APIs
-so canonical `Display` remains stable as `"<amount> <CODE>"`.
-
-```rust
-use paft_money::{Currency, IsoCurrency, Locale, Money};
-
-let eur = Money::from_canonical_str("1234.56", Currency::Iso(IsoCurrency::EUR)).unwrap();
-assert_eq!(format!("{eur}"), "1234.56 EUR");
-assert_eq!(eur.format_with_locale(Locale::EnEu).unwrap(), "€1.234,56");
-assert_eq!(format!("{}", eur.localized(Locale::EnEu).with_code()), "€1.234,56 EUR");
-
-let parsed =
-    Money::from_str_locale("€1.234,56", Currency::Iso(IsoCurrency::EUR), Locale::EnEu).unwrap();
-assert_eq!(parsed.format(), "1234.56 EUR");
-```
+`override_currency_metadata` only when a scale change is intentional.
 
 Links
 -----

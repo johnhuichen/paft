@@ -67,8 +67,6 @@ dataframe = [
   "paft-prediction?/dataframe"
 ]
 
-money-formatting = ["paft-money/money-formatting"]
-
 full = ["domain", "market", "fundamentals", "aggregates", "prediction", "dataframe"]
 
 [dev-dependencies]

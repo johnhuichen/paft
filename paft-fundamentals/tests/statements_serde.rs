@@ -221,9 +221,9 @@ fn statement_rows_serialize_every_field_under_its_declared_name() {
     assert_eq!(actual, expected_cashflow);
 }
 
-/// Each value type on a statement row has its own wire encoding: `Money`
-/// carries its captured `minor_units`, `Price` does not, and `QuantityAmount`
-/// is a transparent decimal string. `shares_outstanding` stays a JSON integer.
+/// Each value type on a statement row has its own wire encoding: `Money` and
+/// `Price` are an amount string with a currency, and `QuantityAmount` is a
+/// transparent decimal string. `shares_outstanding` stays a JSON integer.
 #[test]
 fn statement_value_types_have_their_expected_wire_encodings() {
     let income: Value = from_str(&to_string(&income_row()).unwrap()).unwrap();
@@ -231,7 +231,7 @@ fn statement_value_types_have_their_expected_wire_encodings() {
     assert_eq!(income["period"], json!("2024"));
     assert_eq!(
         income["total_revenue"],
-        json!({"amount": "10000", "currency": "USD", "minor_units": 2})
+        json!({"amount": "10000", "currency": "USD"})
     );
     assert_eq!(
         income["basic_eps"],
@@ -277,7 +277,7 @@ fn continuing_operations_loss_keeps_its_negative_sign() {
     let json: Value = from_str(&to_string(&income).unwrap()).unwrap();
     assert_eq!(
         json["net_income_from_continuing_operations"],
-        json!({"amount": "-150", "currency": "USD", "minor_units": 2})
+        json!({"amount": "-150", "currency": "USD"})
     );
     assert_eq!(
         from_str::<IncomeStatementRow>(&json.to_string()).unwrap(),

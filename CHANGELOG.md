@@ -83,7 +83,36 @@ All notable changes to this project will be documented in this file.
   feature and the panicking `Add`/`Sub`/`Mul`/`Div` impls it enabled. Use the
   checked reference operators instead.
 
+- **Breaking** Money: removed `Money::try_add`, `try_sub`, `try_mul`,
+  `try_div` and `try_div_money`. Use the reference operators instead.
+
+- **Breaking** Money: removed `Money::new_exact`, `from_canonical_str`,
+  `from_minor_units`, `as_minor_units`, `minor_units` and `zero`.
+
+- **Breaking** Money/facade: removed `ExchangeRate`, `Money::try_convert` and
+  `Money::try_convert_with`, with the `InvalidExchangeRate` and
+  `IncompatibleExchangeRate` error variants.
+
+- **Breaking** Money/facade: removed the `money-formatting` feature: locale
+  formatting and parsing (`Money::localized`, `to_localized_string`,
+  `format_with_locale`, `amount_string_with_locale`, `from_str_locale`,
+  `from_default_locale_str`), `LocalizedMoney`, `Currency::symbol`,
+  `Currency::symbol_first`, `Currency::default_locale`, and the
+  formatting-only `MoneyError` variants.
+
+- **Breaking** Money: removed `MoneyError::MinorUnitMismatch` and
+  `MoneyError::PrecisionExceeded`, which only the minor-unit scale produced.
+
 ### Changed
+
+- **Breaking** Money: `Money` keeps full precision. It now has two fields,
+  `amount` and `currency`; the captured `minor_units` scale is gone.
+  `Money::new` and every operator keep the exact result instead of rounding to
+  the currency's minor units, so round only when formatting output.
+  Equality and hashing compare the numeric value, ignoring trailing zeros, and
+  the currency. `Money` serializes as `{"amount", "currency"}`.
+  Deserialization accepts an amount of any precision, and accepts and ignores
+  a `minor_units` key so documents written by earlier versions still load.
 
 - **Breaking** Fundamentals/statements: `IncomeStatementRow` fields are
   declared in statement order, which moves `net_income` after
