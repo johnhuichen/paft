@@ -41,8 +41,8 @@ fn main() -> Result<()> {
     assert!(request.prefer_adjusted_prices());
 
     let history = history_response(currency.clone());
-    let close = history.candles[0].ohlc.close.with_currency(currency);
-    println!("first close: {close}");
+    let close = &history.candles[0].ohlc.close;
+    println!("first close: {close} {currency}");
     assert!(matches!(
         history.price_basis,
         OhlcPriceBasis::Uniform {
@@ -60,8 +60,8 @@ fn main() -> Result<()> {
     );
 
     let eps_trend = EpsTrend::new(
-        Some(price("1.20")?),
-        vec![TrendPoint::try_new_str("90d", price("1.05")?)?],
+        Some(price_cents(120)),
+        vec![TrendPoint::try_new_str("90d", price_cents(105))?],
     );
     assert!(eps_trend.find_by_horizon_str("90d")?.is_some());
 
@@ -112,11 +112,11 @@ fn history_response(currency: Currency) -> HistoryResponse {
     }
 }
 
-fn price(value: &str) -> Result<Price> {
-    Ok(Price::from_canonical_str(
-        value,
+fn price_cents(cents: i64) -> Price {
+    Price::new(
+        Decimal::from(cents) / Decimal::from(100),
         Currency::Iso(IsoCurrency::USD),
-    )?)
+    )
 }
 
 fn amount_cents(cents: i64) -> PriceAmount {

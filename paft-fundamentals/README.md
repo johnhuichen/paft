@@ -61,7 +61,7 @@ the companion crates used by their constructors (`paft-decimal`, `paft-money`,
 and sometimes `paft-domain`). Facade users can import through `paft::prelude`.
 
 ```rust
-use paft_decimal::{Decimal, Ratio};
+use paft_decimal::{Decimal, Ratio, parse_decimal};
 use paft_fundamentals::{
     CompanyProfile, Earnings, EarningsYear, EpsRevisions, EpsTrend, MajorHolder, Profile,
     RevisionPoint, TrendPoint,
@@ -76,10 +76,10 @@ assert_eq!(earnings.yearly[0].year.get(), 2023);
 
 let usd = Currency::Iso(IsoCurrency::USD);
 let eps_trend = EpsTrend::new(
-    Some(Price::from_canonical_str("1.20", usd.clone()).unwrap()),
+    Some(Price::new(parse_decimal("1.20").unwrap(), usd.clone())),
     vec![TrendPoint::try_new_str(
         "3mo",
-        Price::from_canonical_str("1.05", usd).unwrap(),
+        Price::new(parse_decimal("1.05").unwrap(), usd),
     )
     .unwrap()],
 );

@@ -10,15 +10,9 @@ pub use crate::domain::{
     MarketState, OtherAssetKind, OtherExchange, OtherHorizon, OtherMarketState, OtherPeriod,
     PeriodDate, PeriodYear, QuarterOfYear, ReportingPeriod, StringCode, Symbol, canonicalize,
 };
-#[cfg(feature = "money-formatting")]
-pub use crate::money::LocalizedMoney;
 pub use crate::money::{
-    Currency, CurrencyMetadata, IsoCurrency, Locale, MAX_DECIMAL_PRECISION,
-    MAX_MINOR_UNIT_DECIMALS, MonetaryAmount, OtherCurrency, Price, PriceAmount, QuantityAmount,
-    clear_currency_metadata, currency_metadata, override_currency_metadata, set_currency_metadata,
-    try_normalize_currency_code,
+    Currency, IsoCurrency, Money, OtherCurrency, Price, PriceAmount, QuantityAmount,
 };
-pub use crate::money::{ExchangeRate, Money};
 pub use crate::{
     Decimal, DecimalConstraintError, Error, MAX_CANONICAL_TOKEN_LEN, NonNegativeDecimal,
     PositiveDecimal, Ratio, Result, RoundingStrategy,

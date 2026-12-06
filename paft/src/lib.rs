@@ -8,8 +8,6 @@
 //! - `prediction`: prediction market identity, metadata, quotes, books, and trades
 //! - `bigdecimal`: change the money backend from `rust_decimal` to `bigdecimal`
 //! - `dataframe`: enable `DataFrame` export via Polars helpers
-//! - `panicking-money-ops`: opt‑in operator overloading for `Money` that panics on invalid input
-//! - `money-formatting`: locale‑aware money formatting and parsing
 //! - `tracing`: lightweight instrumentation; zero‑cost when disabled
 //!
 //! # Quickstart
@@ -92,14 +90,9 @@ pub mod market {
 
 /// Namespaced access to `paft-money` types.
 pub mod money {
-    #[cfg(feature = "money-formatting")]
-    pub use paft_money::LocalizedMoney;
     pub use paft_money::{
-        Currency, CurrencyMetadata, ExchangeRate, IsoCurrency, Locale, MAX_DECIMAL_PRECISION,
-        MAX_MINOR_UNIT_DECIMALS, MinorUnitError, MonetaryAmount, Money, MoneyError,
-        MoneyParseError, OtherCurrency, Price, PriceAmount, QuantityAmount,
-        clear_currency_metadata, currency_metadata, override_currency_metadata,
-        set_currency_metadata, try_normalize_currency_code,
+        Currency, IsoCurrency, Money, MoneyError, MoneyParseError, OtherCurrency, Price,
+        PriceAmount, QuantityAmount,
     };
     pub use paft_utils::MAX_CANONICAL_TOKEN_LEN;
 }

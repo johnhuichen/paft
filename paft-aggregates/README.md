@@ -48,7 +48,6 @@ Features
 --------
 
 - `bigdecimal`: switch the shared decimal backend from `rust_decimal` to `bigdecimal`
-- `panicking-money-ops`: forward to `paft-money` to enable panicking arithmetic operators
 - `dataframe`: Polars integration for `Snapshot`; direct users import `ToDataFrame`/`ToDataFrameVec` from `paft_utils::dataframe`
 
 Quickstart
@@ -66,7 +65,7 @@ use paft_domain::{AssetKind, Instrument};
 use paft_money::{Currency, PriceAmount, QuantityAmount};
 
 let instrument = Instrument::from_symbol("AAPL", AssetKind::Equity).unwrap();
-let mut snapshot = Snapshot::new(instrument, Currency::try_from_str("USD").unwrap());
+let mut snapshot = Snapshot::new(instrument, "USD".parse::<Currency>().unwrap());
 snapshot.last = Some(PriceAmount::new(Decimal::from(19_012) / Decimal::from(100)));
 snapshot.previous_close = Some(PriceAmount::new(Decimal::from(18_996) / Decimal::from(100)));
 snapshot.volume = Some(QuantityAmount::from_decimal(Decimal::from(78_900_000)).unwrap());

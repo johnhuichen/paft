@@ -12,7 +12,8 @@ All notable changes to this project will be documented in this file.
   `selling_general_and_administrative`, `operating_expenses`,
   `interest_income`, `ebit`, `ebitda`, `pretax_income`,
   `net_income_from_continuing_operations`,
-  `net_income_common_stockholders`, `basic_eps`, `diluted_eps`,
+  `net_income_common_stockholders`, `normalized_net_income`, `basic_eps`,
+  `diluted_eps`,
   `basic_average_shares`, and `diluted_average_shares`. New on
   `BalanceSheetRow`: `total_debt`, `current_debt`,
   `cash_and_short_term_investments`, `other_current_assets`,
@@ -69,7 +70,82 @@ All notable changes to this project will be documented in this file.
 - Money: added a lossy `to_f64() -> Option<f64>` to `Money`, `Price`, and
   `PriceAmount`.
 
+- Money: `Money` arithmetic is available as operators on references that
+  return `Result` instead of panicking, with no feature flag:
+  `&a + &b` and `&a - &b` return `Result<Money, MoneyError>` (currency
+  mismatch, overflow), `&a * d` and `&a / d` for a `Decimal` `d` return
+  `Result<Money, MoneyError>` (overflow, zero divisor), and `&a / &b` returns
+  `Result<Decimal, MoneyError>` (currency mismatch, zero divisor, overflow).
+
+### Removed
+
+- **Breaking** Money/facade/aggregates: removed the `panicking-money-ops`
+  feature and the panicking `Add`/`Sub`/`Mul`/`Div` impls it enabled. Use the
+  checked reference operators instead.
+
+- **Breaking** Money: removed `Money::try_add`, `try_sub`, `try_mul`,
+  `try_div` and `try_div_money`. Use the reference operators instead.
+
+- **Breaking** Money: removed `Money::new_exact`, `from_canonical_str`,
+  `from_minor_units`, `as_minor_units`, `minor_units` and `zero`.
+
+- **Breaking** Money/facade: removed `ExchangeRate`, `Money::try_convert` and
+  `Money::try_convert_with`, with the `InvalidExchangeRate` and
+  `IncompatibleExchangeRate` error variants.
+
+- **Breaking** Money/facade: removed the `money-formatting` feature: locale
+  formatting and parsing (`Money::localized`, `to_localized_string`,
+  `format_with_locale`, `amount_string_with_locale`, `from_str_locale`,
+  `from_default_locale_str`), `LocalizedMoney`, `Currency::symbol`,
+  `Currency::symbol_first`, `Currency::default_locale`, and the
+  formatting-only `MoneyError` variants.
+
+- **Breaking** Money: removed `MoneyError::MinorUnitMismatch` and
+  `MoneyError::PrecisionExceeded`, which only the minor-unit scale produced.
+
+- **Breaking** Money/facade: removed `MonetaryAmount`, with
+  `Price::try_total` and `Price::try_total_decimal`, which returned it.
+
+- **Breaking** Money: removed `Price::from_canonical_str`,
+  `from_scaled_units`, `zero`, `try_add`, `try_sub`, `try_mul`, `try_div`,
+  `format` and `to_money_with`; `PriceAmount::with_currency` and
+  `into_inner`; `QuantityAmount::new`, `as_non_negative_decimal` and
+  `into_inner`; and `Money::format`. `Display` still writes
+  `"<amount> <CODE>"`.
+
+- **Breaking** Money: removed `Currency::try_from_str` and `Currency::other`
+  (use `FromStr`), `Currency::is_canonical` (still available through
+  `StringCode`), `Currency::is_reserve_currency`, `Currency::full_name`,
+  `Currency::minor_unit_scale`, and `OtherCurrency::new` and `as_str` (use
+  `FromStr` and `AsRef<str>`).
+
+- **Breaking** Money/facade: removed the runtime currency metadata registry:
+  `set_currency_metadata`, `override_currency_metadata`,
+  `clear_currency_metadata`, `currency_metadata`, `CurrencyMetadata`,
+  `MinorUnitError` (and `paft::Error::MinorUnit`), `Locale`,
+  `try_normalize_currency_code`, `MAX_DECIMAL_PRECISION` and
+  `MAX_MINOR_UNIT_DECIMALS`. `Currency::decimal_places` now reads ISO 4217
+  and a fixed table of non-ISO codes; the `currency_utils` module is private.
+
+- **Breaking** Money: removed `MoneyError::InvalidDecimal`, which only the
+  removed string constructors produced.
+
 ### Changed
+
+- **Breaking** Money: `Price::to_money` keeps the exact amount instead of
+  rounding to the currency's minor units.
+
+- Money: `MoneyError::ConversionError` now describes what it reports, an
+  arithmetic result that overflows the decimal backend.
+
+- **Breaking** Money: `Money` keeps full precision. It now has two fields,
+  `amount` and `currency`; the captured `minor_units` scale is gone.
+  `Money::new` and every operator keep the exact result instead of rounding to
+  the currency's minor units, so round only when formatting output.
+  Equality and hashing compare the numeric value, ignoring trailing zeros, and
+  the currency. `Money` serializes as `{"amount", "currency"}`.
+  Deserialization accepts an amount of any precision, and accepts and ignores
+  a `minor_units` key so documents written by earlier versions still load.
 
 - **Breaking** Fundamentals/statements: `IncomeStatementRow` fields are
   declared in statement order, which moves `net_income` after

@@ -352,7 +352,7 @@ fn analysis_helpers_are_available_from_facade_and_prelude() {
     let eps_revisions: FacadeEpsRevisions = PreludeEpsRevisions::default();
     let _: PreludeEpsRevisions = eps_revisions;
 
-    let price = Price::from_canonical_str("1.00", Currency::Iso(IsoCurrency::USD)).unwrap();
+    let price = Price::new(paft::Decimal::from(1), Currency::Iso(IsoCurrency::USD));
     let trend_point: FacadeTrendPoint = PreludeTrendPoint::new(Horizon::days(30).unwrap(), price);
     let _: PreludeTrendPoint = trend_point;
 

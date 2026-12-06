@@ -24,25 +24,15 @@ pub struct QuantityAmount {
 }
 
 impl QuantityAmount {
-    /// Creates a contextual quantity amount from a non-negative decimal.
-    #[must_use]
-    pub const fn new(amount: NonNegativeDecimal) -> Self {
-        Self { amount }
-    }
-
     /// Creates a contextual quantity amount from a decimal.
     ///
     /// # Errors
     ///
     /// Returns [`DecimalConstraintError`] when `amount < 0`.
     pub fn from_decimal(amount: Decimal) -> Result<Self, DecimalConstraintError> {
-        Ok(Self::new(NonNegativeDecimal::new(amount)?))
-    }
-
-    /// Returns the wrapped non-negative decimal by reference.
-    #[must_use]
-    pub const fn as_non_negative_decimal(&self) -> &NonNegativeDecimal {
-        &self.amount
+        Ok(Self {
+            amount: NonNegativeDecimal::new(amount)?,
+        })
     }
 
     /// Returns the wrapped decimal by reference.
@@ -50,35 +40,18 @@ impl QuantityAmount {
     pub const fn as_decimal(&self) -> &Decimal {
         self.amount.as_decimal()
     }
-
-    /// Returns the wrapped non-negative decimal.
-    #[must_use]
-    #[cfg(not(feature = "bigdecimal"))]
-    pub const fn into_inner(self) -> NonNegativeDecimal {
-        self.amount
-    }
-
-    /// Returns the wrapped non-negative decimal.
-    #[must_use]
-    #[cfg(feature = "bigdecimal")]
-    pub fn into_inner(self) -> NonNegativeDecimal {
-        self.amount
-    }
 }
 
 impl AsRef<NonNegativeDecimal> for QuantityAmount {
     fn as_ref(&self) -> &NonNegativeDecimal {
-        self.as_non_negative_decimal()
+        &self.amount
     }
 }
 
 #[cfg(feature = "dataframe")]
 impl paft_utils::dataframe::Decimal128Encode for QuantityAmount {
     fn try_to_i128_mantissa(&self, target_scale: u32) -> Option<i128> {
-        paft_utils::dataframe::Decimal128Encode::try_to_i128_mantissa(
-            self.as_non_negative_decimal(),
-            target_scale,
-        )
+        paft_utils::dataframe::Decimal128Encode::try_to_i128_mantissa(&self.amount, target_scale)
     }
 }
 
@@ -92,13 +65,13 @@ impl TryFrom<Decimal> for QuantityAmount {
 
 impl From<NonNegativeDecimal> for QuantityAmount {
     fn from(value: NonNegativeDecimal) -> Self {
-        Self::new(value)
+        Self { amount: value }
     }
 }
 
 impl From<QuantityAmount> for NonNegativeDecimal {
     fn from(value: QuantityAmount) -> Self {
-        value.into_inner()
+        value.amount
     }
 }
 

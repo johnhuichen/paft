@@ -41,6 +41,8 @@ use paft_money::{Money, Price, QuantityAmount};
 ///   the boundary defined below.
 /// - [`Self::net_income_common_stockholders`] - net income after preferred
 ///   dividends and minority interest, with source-specific deductions.
+/// - [`Self::normalized_net_income`] - net income with the items the source
+///   labels unusual removed.
 ///
 /// Recompute from the component line items when you need a value consistent
 /// with the rest of the row; use the derived field when you want what the
@@ -143,6 +145,9 @@ pub struct IncomeStatementRow {
     ///
     /// Derived value as reported; see the struct-level note on derived fields.
     pub net_income_common_stockholders: Option<Money>,
+    /// Net income excluding items the provider identifies as unusual (Yahoo's `NormalizedIncome`:
+    /// continuing net income − unusual items + their tax effect).
+    pub normalized_net_income: Option<Money>,
     /// Basic earnings per share.
     pub basic_eps: Option<Price>,
     /// Diluted earnings per share.

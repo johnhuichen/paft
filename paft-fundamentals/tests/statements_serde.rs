@@ -53,6 +53,7 @@ fn income_row() -> IncomeStatementRow {
         net_income_from_continuing_operations: Some(usd("2720")),
         net_income: Some(usd("2720")),
         net_income_common_stockholders: Some(usd("2700")),
+        normalized_net_income: Some(usd("2650")),
         basic_eps: Some(usd_price("2.72")),
         diluted_eps: Some(usd_price("2.69")),
         basic_average_shares: Some(shares("1000000.25")),
@@ -136,6 +137,7 @@ fn statement_rows_serialize_every_field_under_its_declared_name() {
         "net_income_from_continuing_operations",
         "net_income",
         "net_income_common_stockholders",
+        "normalized_net_income",
         "basic_eps",
         "diluted_eps",
         "basic_average_shares",
@@ -219,9 +221,9 @@ fn statement_rows_serialize_every_field_under_its_declared_name() {
     assert_eq!(actual, expected_cashflow);
 }
 
-/// Each value type on a statement row has its own wire encoding: `Money`
-/// carries its captured `minor_units`, `Price` does not, and `QuantityAmount`
-/// is a transparent decimal string. `shares_outstanding` stays a JSON integer.
+/// Each value type on a statement row has its own wire encoding: `Money` and
+/// `Price` are an amount string with a currency, and `QuantityAmount` is a
+/// transparent decimal string. `shares_outstanding` stays a JSON integer.
 #[test]
 fn statement_value_types_have_their_expected_wire_encodings() {
     let income: Value = from_str(&to_string(&income_row()).unwrap()).unwrap();
@@ -229,7 +231,7 @@ fn statement_value_types_have_their_expected_wire_encodings() {
     assert_eq!(income["period"], json!("2024"));
     assert_eq!(
         income["total_revenue"],
-        json!({"amount": "10000", "currency": "USD", "minor_units": 2})
+        json!({"amount": "10000", "currency": "USD"})
     );
     assert_eq!(
         income["basic_eps"],
@@ -275,7 +277,7 @@ fn continuing_operations_loss_keeps_its_negative_sign() {
     let json: Value = from_str(&to_string(&income).unwrap()).unwrap();
     assert_eq!(
         json["net_income_from_continuing_operations"],
-        json!({"amount": "-150", "currency": "USD", "minor_units": 2})
+        json!({"amount": "-150", "currency": "USD"})
     );
     assert_eq!(
         from_str::<IncomeStatementRow>(&json.to_string()).unwrap(),
@@ -314,6 +316,7 @@ fn omitted_optional_fields_deserialize_to_none() {
     assert!(income.total_revenue.is_none());
     assert!(income.ebitda.is_none());
     assert!(income.net_income_from_continuing_operations.is_none());
+    assert!(income.normalized_net_income.is_none());
     assert!(income.basic_average_shares.is_none());
 
     let balance: BalanceSheetRow = from_str(r#"{"period":"2024"}"#).unwrap();
