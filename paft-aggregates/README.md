@@ -48,7 +48,6 @@ Features
 --------
 
 - `bigdecimal`: switch the shared decimal backend from `rust_decimal` to `bigdecimal`
-- `panicking-money-ops`: forward to `paft-money` to enable panicking arithmetic operators
 - `dataframe`: Polars integration for `Snapshot`; direct users import `ToDataFrame`/`ToDataFrameVec` from `paft_utils::dataframe`
 
 Quickstart

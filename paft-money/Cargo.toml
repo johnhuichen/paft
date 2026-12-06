@@ -30,7 +30,6 @@ tracing = { workspace = true, optional = true }
 bigdecimal = ["paft-decimal/bigdecimal", "paft-utils/bigdecimal"]
 dataframe = ["polars", "polars/fmt", "df-derive-macros", "paft-utils/dataframe"]
 money-formatting = []
-panicking-money-ops = []
 
 tracing = ["dep:tracing"]
 

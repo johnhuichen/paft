@@ -47,13 +47,6 @@ paft-money = { version = "0.9.0", features = ["dataframe"] }
 paft-utils = { version = "0.9.0", default-features = false, features = ["dataframe"] } # trait imports for direct users
 ```
 
-With panicking ops:
-
-```toml
-[dependencies]
-paft-money = { version = "0.9.0", features = ["panicking-money-ops"] }
-```
-
 With locale-aware formatting:
 
 ```toml
@@ -67,7 +60,6 @@ Features
 - `bigdecimal`: switch to arbitrary precision decimals
 - `dataframe`: Polars integration for money types; direct users import `ToDataFrame`/`ToDataFrameVec` from `paft_utils::dataframe`
 - `money-formatting`: locale-aware formatting and strict parsing for `Money`
-- `panicking-money-ops`: opt-in `Add`/`Sub`/`Mul`/`Div` implementations that panic on invalid operations
 - `tracing`: enable lightweight instrumentation on constructors, parsers, currency metadata helpers, and money operations
 
 Quickstart

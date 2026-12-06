@@ -70,6 +70,19 @@ All notable changes to this project will be documented in this file.
 - Money: added a lossy `to_f64() -> Option<f64>` to `Money`, `Price`, and
   `PriceAmount`.
 
+- Money: `Money` arithmetic is available as operators on references that
+  return `Result` instead of panicking, with no feature flag:
+  `&a + &b` and `&a - &b` return `Result<Money, MoneyError>` (currency
+  mismatch, overflow), `&a * d` and `&a / d` for a `Decimal` `d` return
+  `Result<Money, MoneyError>` (overflow, zero divisor), and `&a / &b` returns
+  `Result<Decimal, MoneyError>` (currency mismatch, zero divisor, overflow).
+
+### Removed
+
+- **Breaking** Money/facade/aggregates: removed the `panicking-money-ops`
+  feature and the panicking `Add`/`Sub`/`Mul`/`Div` impls it enabled. Use the
+  checked reference operators instead.
+
 ### Changed
 
 - **Breaking** Fundamentals/statements: `IncomeStatementRow` fields are

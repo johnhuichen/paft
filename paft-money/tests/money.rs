@@ -13,183 +13,82 @@ use paft_utils::dataframe::ToDataFrame;
 #[cfg(feature = "dataframe")]
 use std::convert::TryFrom;
 
-#[cfg(feature = "panicking-money-ops")]
-mod panicking_ops_tests {
+mod operator_tests {
     use super::*;
+    use paft_money::MoneyError;
 
-    #[test]
-    fn test_same_currency_arithmetic() {
-        let usd_100 = Money::new(Decimal::from(100), Currency::Iso(IsoCurrency::USD)).unwrap();
-        let usd_50 = Money::new(Decimal::from(50), Currency::Iso(IsoCurrency::USD)).unwrap();
+    fn usd(amount: i64) -> Money {
+        Money::new(Decimal::from(amount), Currency::Iso(IsoCurrency::USD)).unwrap()
+    }
 
-        // Addition should work
-        let total = &usd_100 + &usd_50;
-        assert_eq!(total.amount(), Decimal::from(150));
-        assert_eq!(total.currency(), &Currency::Iso(IsoCurrency::USD));
-
-        // Subtraction should work
-        let diff = &usd_100 - &usd_50;
-        assert_eq!(diff.amount(), Decimal::from(50));
-        assert_eq!(diff.currency(), &Currency::Iso(IsoCurrency::USD));
+    fn eur(amount: i64) -> Money {
+        Money::new(Decimal::from(amount), Currency::Iso(IsoCurrency::EUR)).unwrap()
     }
 
     #[test]
-    #[should_panic(expected = "currency mismatch")]
-    fn test_different_currency_addition_panics() {
-        let usd_100 = Money::new(Decimal::from(100), Currency::Iso(IsoCurrency::USD)).unwrap();
-        let eur_100 = Money::new(Decimal::from(100), Currency::Iso(IsoCurrency::EUR)).unwrap();
+    fn add_and_sub_same_currency() {
+        let sum = (&usd(125) + &usd(75)).unwrap();
+        assert_eq!(sum, usd(200));
 
-        // Addition should panic on currency mismatch
-        let _ = &usd_100 + &eur_100;
+        let diff = (&usd(125) - &usd(75)).unwrap();
+        assert_eq!(diff, usd(50));
     }
 
     #[test]
-    fn test_money_scalar_operations() {
-        let usd_100 = Money::new(Decimal::from(100), Currency::Iso(IsoCurrency::USD)).unwrap();
-
-        // Multiplication
-        let doubled = usd_100.try_mul(&Decimal::from(2)).unwrap();
-        assert_eq!(doubled.amount(), Decimal::from(200));
-        assert_eq!(doubled.currency(), &Currency::Iso(IsoCurrency::USD));
-
-        let try_tripled = usd_100.try_mul(&Decimal::from(3)).unwrap();
-        assert_eq!(try_tripled.amount(), Decimal::from(300));
-        assert_eq!(try_tripled.currency(), &Currency::Iso(IsoCurrency::USD));
-
-        // Division
-        let halved = &usd_100 / Decimal::from(2);
-        assert_eq!(halved.amount(), Decimal::from(50));
-        assert_eq!(halved.currency(), &Currency::Iso(IsoCurrency::USD));
-    }
-
-    #[test]
-    fn test_money_div_money_yields_decimal_ratio() {
-        let budget = Money::new(Decimal::from(1000), Currency::Iso(IsoCurrency::USD)).unwrap();
-        let price = Money::new(Decimal::from(40), Currency::Iso(IsoCurrency::USD)).unwrap();
-
-        let ratio_ref = &budget / &price;
-        assert_eq!(ratio_ref, Decimal::from(25));
-
-        let ratio_owned = budget / price;
-        assert_eq!(ratio_owned, Decimal::from(25));
-    }
-
-    #[test]
-    #[should_panic(expected = "currency mismatch")]
-    fn test_money_div_money_currency_mismatch_panics() {
-        let usd = Money::new(Decimal::from(100), Currency::Iso(IsoCurrency::USD)).unwrap();
-        let eur = Money::new(Decimal::from(50), Currency::Iso(IsoCurrency::EUR)).unwrap();
-        let _ = &usd / &eur;
-    }
-
-    #[test]
-    #[should_panic(expected = "division by zero")]
-    fn test_money_div_money_zero_panics() {
-        let usd = Money::new(Decimal::from(100), Currency::Iso(IsoCurrency::USD)).unwrap();
-        let zero = Money::zero(Currency::Iso(IsoCurrency::USD)).unwrap();
-        let _ = &usd / &zero;
-    }
-
-    #[test]
-    fn test_money_reference_arithmetic_is_ergonomic() {
-        let lhs = Money::new(Decimal::from(125), Currency::Iso(IsoCurrency::USD)).unwrap();
-        let rhs = Money::new(Decimal::from(75), Currency::Iso(IsoCurrency::USD)).unwrap();
-
-        // Addition and subtraction should work on references without cloning
-        let sum = &lhs + &rhs;
-        assert_eq!(sum.amount(), Decimal::from(200));
-        assert_eq!(sum.currency(), &Currency::Iso(IsoCurrency::USD));
-
-        let diff = &lhs - &rhs;
-        assert_eq!(diff.amount(), Decimal::from(50));
-        assert_eq!(diff.currency(), &Currency::Iso(IsoCurrency::USD));
-
-        // The original values should remain accessible afterwards (not moved)
-        assert_eq!(lhs.amount(), Decimal::from(125));
-        assert_eq!(rhs.amount(), Decimal::from(75));
-    }
-
-    #[test]
-    fn test_money_owned_arithmetic_is_ergonomic() {
-        let a = Money::new(Decimal::from(125), Currency::Iso(IsoCurrency::USD)).unwrap();
-        let b = Money::new(Decimal::from(75), Currency::Iso(IsoCurrency::USD)).unwrap();
-
-        let sum = a + b;
-        assert_eq!(sum.amount(), Decimal::from(200));
-        assert_eq!(sum.currency(), &Currency::Iso(IsoCurrency::USD));
-
-        let c = Money::new(Decimal::from(125), Currency::Iso(IsoCurrency::USD)).unwrap();
-        let d = Money::new(Decimal::from(75), Currency::Iso(IsoCurrency::USD)).unwrap();
-
-        let diff = c - d;
-        assert_eq!(diff.amount(), Decimal::from(50));
-        assert_eq!(diff.currency(), &Currency::Iso(IsoCurrency::USD));
-    }
-
-    #[test]
-    #[should_panic(expected = "division by zero")]
-    fn test_division_by_zero_panics() {
-        let usd_100 = Money::new(Decimal::from(100), Currency::Iso(IsoCurrency::USD)).unwrap();
-        let _ = &usd_100 / Decimal::from(0);
-    }
-}
-
-#[cfg(not(feature = "panicking-money-ops"))]
-mod non_panicking_default_tests {
-    use super::*;
-
-    #[test]
-    fn test_non_panicking_division_uses_try_div() {
-        let usd_100 = Money::new(Decimal::from(100), Currency::Iso(IsoCurrency::USD)).unwrap();
-        assert!(usd_100.try_div(&Decimal::from(0)).is_err());
-        let ok = usd_100.try_div(&Decimal::from(2)).unwrap();
-        assert_eq!(ok.amount(), Decimal::from(50));
-        assert_eq!(ok.currency(), &Currency::Iso(IsoCurrency::USD));
-    }
-
-    #[test]
-    fn test_try_div_money_returns_decimal_ratio() {
-        let budget = Money::new(Decimal::from(1000), Currency::Iso(IsoCurrency::USD)).unwrap();
-        let price = Money::new(Decimal::from(40), Currency::Iso(IsoCurrency::USD)).unwrap();
-
-        let ratio = budget.try_div_money(&price).unwrap();
-        assert_eq!(ratio, Decimal::from(25));
-    }
-
-    #[test]
-    fn test_try_div_money_rejects_currency_mismatch() {
-        let usd = Money::new(Decimal::from(100), Currency::Iso(IsoCurrency::USD)).unwrap();
-        let eur = Money::new(Decimal::from(50), Currency::Iso(IsoCurrency::EUR)).unwrap();
-
+    fn add_and_sub_reject_currency_mismatch() {
         assert!(matches!(
-            usd.try_div_money(&eur),
-            Err(paft_money::MoneyError::CurrencyMismatch { .. })
+            &usd(100) + &eur(100),
+            Err(MoneyError::CurrencyMismatch { .. })
+        ));
+        assert!(matches!(
+            &usd(100) - &eur(100),
+            Err(MoneyError::CurrencyMismatch { .. })
         ));
     }
 
     #[test]
-    fn test_try_div_money_rejects_zero_divisor() {
-        let usd = Money::new(Decimal::from(100), Currency::Iso(IsoCurrency::USD)).unwrap();
-        let zero = Money::zero(Currency::Iso(IsoCurrency::USD)).unwrap();
+    fn mul_and_div_by_scalar_keep_currency() {
+        assert_eq!((&usd(100) * Decimal::from(2)).unwrap(), usd(200));
+        assert_eq!((&usd(100) / Decimal::from(2)).unwrap(), usd(50));
+    }
 
+    #[test]
+    fn div_by_zero_scalar_errors() {
         assert!(matches!(
-            usd.try_div_money(&zero),
-            Err(paft_money::MoneyError::DivisionByZero)
+            &usd(100) / Decimal::from(0),
+            Err(MoneyError::DivisionByZero)
+        ));
+    }
+
+    #[cfg(not(feature = "bigdecimal"))]
+    #[test]
+    fn mul_overflow_errors() {
+        let max = Money::new(Decimal::MAX, Currency::Iso(IsoCurrency::JPY)).unwrap();
+        assert!(matches!(
+            &max * Decimal::from(2),
+            Err(MoneyError::ConversionError)
         ));
     }
 
     #[test]
-    fn test_try_add_try_sub_work_without_ops() {
-        let usd_100 = Money::new(Decimal::from(100), Currency::Iso(IsoCurrency::USD)).unwrap();
-        let usd_50 = Money::new(Decimal::from(50), Currency::Iso(IsoCurrency::USD)).unwrap();
-        assert_eq!(
-            usd_100.try_add(&usd_50).unwrap().amount(),
-            Decimal::from(150)
-        );
-        assert_eq!(
-            usd_100.try_sub(&usd_50).unwrap().amount(),
-            Decimal::from(50)
-        );
+    fn div_money_yields_decimal_ratio() {
+        assert_eq!((&usd(1000) / &usd(40)).unwrap(), Decimal::from(25));
+    }
+
+    #[test]
+    fn div_money_rejects_currency_mismatch() {
+        assert!(matches!(
+            &usd(100) / &eur(50),
+            Err(MoneyError::CurrencyMismatch { .. })
+        ));
+    }
+
+    #[test]
+    fn div_money_rejects_zero_divisor() {
+        assert!(matches!(
+            &usd(100) / &usd(0),
+            Err(MoneyError::DivisionByZero)
+        ));
     }
 }
 

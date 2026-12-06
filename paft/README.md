@@ -68,7 +68,6 @@ Features
 - `dataframe`: Polars DataFrame traits and implementations for enabled paft types
 - `bigdecimal`: switch the shared decimal backend from `rust_decimal` to `bigdecimal`
 - `money-formatting`: locale-aware `Money` formatting and strict parsing APIs
-- `panicking-money-ops`: opt in to `Money` arithmetic operators that panic on invalid operations
 - `tracing`: lightweight instrumentation in selected constructors and validators
 - `full`: convenience bundle for `domain`, `market`, `fundamentals`, `aggregates`, `prediction`, and `dataframe`
 

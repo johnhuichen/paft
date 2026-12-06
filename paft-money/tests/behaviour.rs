@@ -87,17 +87,13 @@ fn money_arithmetic_currency_mismatch_errors() {
 }
 
 #[test]
-fn panicking_ops_mirror_try_semantics() {
-    #[cfg(feature = "panicking-money-ops")]
-    {
-        let a = Money::from_canonical_str("10.00", usd()).unwrap();
-        let b = Money::from_canonical_str("5.00", usd()).unwrap();
-        assert_eq!((&a + &b).amount(), dec("15.0"));
+fn operators_mirror_try_semantics() {
+    let a = Money::from_canonical_str("10.00", usd()).unwrap();
+    let b = Money::from_canonical_str("5.00", usd()).unwrap();
+    assert_eq!((&a + &b).unwrap().amount(), dec("15.0"));
 
-        let other = Money::from_canonical_str("1.00", Currency::Iso(IsoCurrency::EUR)).unwrap();
-        let result = std::panic::catch_unwind(|| &a + &other);
-        assert!(result.is_err());
-    }
+    let other = Money::from_canonical_str("1.00", Currency::Iso(IsoCurrency::EUR)).unwrap();
+    assert!((&a + &other).is_err());
 }
 
 #[test]

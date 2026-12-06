@@ -161,8 +161,6 @@ workspace level, the optional feature families are:
 - `bigdecimal` as an alternate decimal backend to the default
   `rust_decimal` backend.
 - Locale-aware money formatting and strict parsing.
-- Opt-in panicking `Money` arithmetic operators for controlled code paths;
-  safe `try_*` methods remain the default recommendation.
 - Feature-gated `tracing` spans in selected constructors, validators, parsers,
   and money operations. No subscriber is bundled.
 - Optional aggregate snapshot and prediction-market model crates through the

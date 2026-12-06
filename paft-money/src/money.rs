@@ -4,7 +4,6 @@ use crate::decimal::{self, Decimal, RoundingStrategy, ToPrimitive};
 use crate::error::MoneyError;
 use serde::{Deserialize, Deserializer, Serialize};
 use std::hash::{Hash, Hasher};
-#[cfg(feature = "panicking-money-ops")]
 use std::ops::{Add, Div, Mul, Sub};
 
 #[cfg(feature = "money-formatting")]
@@ -459,13 +458,7 @@ impl Money {
         tracing::instrument(level = "debug", skip(self, rhs), err)
     )]
     pub fn try_add(&self, rhs: &Self) -> Result<Self, MoneyError> {
-        self.ensure_compatible_money(rhs)?;
-        let sum = checked_add_decimal(&self.amount, &rhs.amount)?;
-        Ok(Self::from_rounded_parts(
-            &sum,
-            self.currency.clone(),
-            self.minor_units,
-        ))
+        self + rhs
     }
 
     /// Subtraction that returns an error for currency mismatch.
@@ -482,13 +475,7 @@ impl Money {
         tracing::instrument(level = "debug", skip(self, rhs), err)
     )]
     pub fn try_sub(&self, rhs: &Self) -> Result<Self, MoneyError> {
-        self.ensure_compatible_money(rhs)?;
-        let diff = checked_sub_decimal(&self.amount, &rhs.amount)?;
-        Ok(Self::from_rounded_parts(
-            &diff,
-            self.currency.clone(),
-            self.minor_units,
-        ))
+        self - rhs
     }
 
     /// Multiplication that preserves the currency.
@@ -501,12 +488,7 @@ impl Money {
         tracing::instrument(level = "debug", skip(self, rhs), err)
     )]
     pub fn try_mul(&self, rhs: &Decimal) -> Result<Self, MoneyError> {
-        let product = checked_mul_decimal(&self.amount, rhs)?;
-        Ok(Self::from_rounded_parts(
-            &product,
-            self.currency.clone(),
-            self.minor_units,
-        ))
+        self * copy_decimal(rhs)
     }
 
     /// Division that returns an error for division by zero.
@@ -520,12 +502,7 @@ impl Money {
         tracing::instrument(level = "debug", skip(self, rhs), err)
     )]
     pub fn try_div(&self, rhs: &Decimal) -> Result<Self, MoneyError> {
-        let quotient = checked_div_decimal(&self.amount, rhs)?;
-        Ok(Self::from_rounded_parts(
-            &quotient,
-            self.currency.clone(),
-            self.minor_units,
-        ))
+        self / copy_decimal(rhs)
     }
 
     /// Divides two `Money` values of the same currency, returning the unitless ratio.
@@ -546,8 +523,7 @@ impl Money {
         tracing::instrument(level = "debug", skip(self, rhs), err)
     )]
     pub fn try_div_money(&self, rhs: &Self) -> Result<Decimal, MoneyError> {
-        self.ensure_compatible_money(rhs)?;
-        checked_div_decimal(&self.amount, &rhs.amount)
+        self / rhs
     }
 
     /// Converts this money to another currency using the provided exchange rate and rounding strategy.
@@ -707,13 +683,6 @@ impl Money {
             }),
             Ok(_) | Err(MoneyError::MetadataNotFound { .. }) => Ok(()),
             Err(err) => Err(err),
-        }
-    }
-
-    #[cfg(feature = "panicking-money-ops")]
-    fn assert_compatible_money(&self, rhs: &Self) {
-        if let Err(err) = self.ensure_compatible_money(rhs) {
-            panic!("{err}");
         }
     }
 
@@ -934,105 +903,101 @@ impl std::fmt::Display for Money {
     }
 }
 
-#[cfg(feature = "panicking-money-ops")]
-impl Add for Money {
-    type Output = Self;
+impl<'a> Add<&'a Money> for &'a Money {
+    type Output = Result<Money, MoneyError>;
 
-    fn add(self, rhs: Self) -> Self::Output {
-        self.assert_compatible_money(&rhs);
-        let sum = checked_add_decimal(&self.amount, &rhs.amount).expect("money addition overflow");
-        Self::from_rounded_parts(&sum, self.currency, self.minor_units)
+    /// Adds two amounts of the same currency.
+    ///
+    /// # Errors
+    /// - [`MoneyError::CurrencyMismatch`] when the operands use different currencies.
+    /// - [`MoneyError::MinorUnitMismatch`] when the operands carry different
+    ///   captured minor-unit scales.
+    /// - [`MoneyError::ConversionError`] when the sum overflows the active
+    ///   decimal backend (only possible under `rust_decimal`).
+    fn add(self, rhs: &'a Money) -> Self::Output {
+        self.ensure_compatible_money(rhs)?;
+        let sum = checked_add_decimal(&self.amount, &rhs.amount)?;
+        Ok(Money::from_rounded_parts(
+            &sum,
+            self.currency.clone(),
+            self.minor_units,
+        ))
     }
 }
 
-#[cfg(feature = "panicking-money-ops")]
-impl<'b> Add<&'b Money> for &Money {
-    type Output = Money;
+impl<'a> Sub<&'a Money> for &'a Money {
+    type Output = Result<Money, MoneyError>;
 
-    fn add(self, rhs: &'b Money) -> Self::Output {
-        self.assert_compatible_money(rhs);
-        let sum = checked_add_decimal(&self.amount, &rhs.amount).expect("money addition overflow");
-        Money::from_rounded_parts(&sum, self.currency.clone(), self.minor_units)
+    /// Subtracts an amount of the same currency.
+    ///
+    /// # Errors
+    /// - [`MoneyError::CurrencyMismatch`] when the operands use different currencies.
+    /// - [`MoneyError::MinorUnitMismatch`] when the operands carry different
+    ///   captured minor-unit scales.
+    /// - [`MoneyError::ConversionError`] when the difference overflows the
+    ///   active decimal backend (only possible under `rust_decimal`).
+    fn sub(self, rhs: &'a Money) -> Self::Output {
+        self.ensure_compatible_money(rhs)?;
+        let diff = checked_sub_decimal(&self.amount, &rhs.amount)?;
+        Ok(Money::from_rounded_parts(
+            &diff,
+            self.currency.clone(),
+            self.minor_units,
+        ))
     }
 }
 
-#[cfg(feature = "panicking-money-ops")]
-impl Sub for Money {
-    type Output = Self;
+impl Mul<Decimal> for &Money {
+    type Output = Result<Money, MoneyError>;
 
-    fn sub(self, rhs: Self) -> Self::Output {
-        self.assert_compatible_money(&rhs);
-        let diff =
-            checked_sub_decimal(&self.amount, &rhs.amount).expect("money subtraction overflow");
-        Self::from_rounded_parts(&diff, self.currency, self.minor_units)
-    }
-}
-
-#[cfg(feature = "panicking-money-ops")]
-impl<'b> Sub<&'b Money> for &Money {
-    type Output = Money;
-
-    fn sub(self, rhs: &'b Money) -> Self::Output {
-        self.assert_compatible_money(rhs);
-        let diff =
-            checked_sub_decimal(&self.amount, &rhs.amount).expect("money subtraction overflow");
-        Money::from_rounded_parts(&diff, self.currency.clone(), self.minor_units)
-    }
-}
-
-#[cfg(feature = "panicking-money-ops")]
-impl Mul<Decimal> for Money {
-    type Output = Self;
-
+    /// Multiplies the amount by a scalar, keeping the currency.
+    ///
+    /// # Errors
+    /// [`MoneyError::ConversionError`] when the product overflows the active
+    /// decimal backend (only possible under `rust_decimal`).
     fn mul(self, rhs: Decimal) -> Self::Output {
-        let product =
-            checked_mul_decimal(&self.amount, &rhs).expect("money multiplication overflow");
-        Self::from_rounded_parts(&product, self.currency, self.minor_units)
+        let product = checked_mul_decimal(&self.amount, &rhs)?;
+        Ok(Money::from_rounded_parts(
+            &product,
+            self.currency.clone(),
+            self.minor_units,
+        ))
     }
 }
 
-#[cfg(feature = "panicking-money-ops")]
-impl Div<Decimal> for Money {
-    type Output = Self;
-
-    fn div(self, rhs: Decimal) -> Self::Output {
-        assert!(rhs != decimal::zero(), "division by zero");
-        let quotient = checked_div_decimal(&self.amount, &rhs).expect("money division overflow");
-        Self::from_rounded_parts(&quotient, self.currency, self.minor_units)
-    }
-}
-
-#[cfg(feature = "panicking-money-ops")]
 impl Div<Decimal> for &Money {
-    type Output = Money;
+    type Output = Result<Money, MoneyError>;
 
+    /// Divides the amount by a scalar, keeping the currency.
+    ///
+    /// # Errors
+    /// - [`MoneyError::DivisionByZero`] when `rhs` is zero.
+    /// - [`MoneyError::ConversionError`] when the quotient overflows the
+    ///   active decimal backend (only possible under `rust_decimal`).
     fn div(self, rhs: Decimal) -> Self::Output {
-        assert!(rhs != decimal::zero(), "division by zero");
-        let quotient = checked_div_decimal(&self.amount, &rhs).expect("money division overflow");
-        Money::from_rounded_parts(&quotient, self.currency.clone(), self.minor_units)
+        let quotient = checked_div_decimal(&self.amount, &rhs)?;
+        Ok(Money::from_rounded_parts(
+            &quotient,
+            self.currency.clone(),
+            self.minor_units,
+        ))
     }
 }
 
-#[cfg(feature = "panicking-money-ops")]
-impl Div for Money {
-    type Output = Decimal;
+impl<'a> Div<&'a Money> for &'a Money {
+    type Output = Result<Decimal, MoneyError>;
 
-    fn div(self, rhs: Self) -> Self::Output {
-        self.assert_compatible_money(&rhs);
-        assert!(rhs.amount != decimal::zero(), "division by zero");
-
-        checked_div_decimal(&self.amount, &rhs.amount).expect("money division overflow")
-    }
-}
-
-#[cfg(feature = "panicking-money-ops")]
-impl<'b> Div<&'b Money> for &Money {
-    type Output = Decimal;
-
-    fn div(self, rhs: &'b Money) -> Self::Output {
-        self.assert_compatible_money(rhs);
-        assert!(rhs.amount != decimal::zero(), "division by zero");
-
-        checked_div_decimal(&self.amount, &rhs.amount).expect("money division overflow")
+    /// Divides two amounts of the same currency, returning the unitless ratio.
+    ///
+    /// # Errors
+    /// - [`MoneyError::CurrencyMismatch`] when the operands use different currencies.
+    /// - [`MoneyError::MinorUnitMismatch`] when the operands carry different
+    ///   captured minor-unit scales.
+    /// - [`MoneyError::DivisionByZero`] when `rhs` has a zero amount.
+    /// - [`MoneyError::ConversionError`] when the quotient overflows the
+    ///   active decimal backend (only possible under `rust_decimal`).
+    fn div(self, rhs: &'a Money) -> Self::Output {
+        self.ensure_compatible_money(rhs)?;
+        checked_div_decimal(&self.amount, &rhs.amount)
     }
 }
