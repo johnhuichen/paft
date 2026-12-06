@@ -94,12 +94,6 @@ impl Money {
         self.amount.to_f64()
     }
 
-    /// Returns the amount as a canonical string with currency code (`"<amount> <CODE>"`).
-    #[must_use]
-    pub fn format(&self) -> String {
-        canonical_amount_format(self)
-    }
-
     fn with_amount(&self, amount: Decimal) -> Self {
         Self {
             amount,

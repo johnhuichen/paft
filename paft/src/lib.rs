@@ -91,11 +91,8 @@ pub mod market {
 /// Namespaced access to `paft-money` types.
 pub mod money {
     pub use paft_money::{
-        Currency, CurrencyMetadata, IsoCurrency, Locale, MAX_DECIMAL_PRECISION,
-        MAX_MINOR_UNIT_DECIMALS, MinorUnitError, MonetaryAmount, Money, MoneyError,
-        MoneyParseError, OtherCurrency, Price, PriceAmount, QuantityAmount,
-        clear_currency_metadata, currency_metadata, override_currency_metadata,
-        set_currency_metadata, try_normalize_currency_code,
+        Currency, IsoCurrency, Money, MoneyError, MoneyParseError, OtherCurrency, Price,
+        PriceAmount, QuantityAmount,
     };
     pub use paft_utils::MAX_CANONICAL_TOKEN_LEN;
 }

@@ -1,12 +1,12 @@
 //! Currency enumeration with ISO 4217 support and extensible fallback.
 
-use std::{borrow::Cow, str::FromStr};
+use std::str::FromStr;
 
 use paft_utils::{Canonical, StringCode, has_canonical_token_boundaries};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::IsoCurrency;
-use crate::currency_utils::{MAX_MINOR_UNIT_DECIMALS, currency_metadata};
+use crate::currency_utils::non_iso_minor_units;
 use crate::error::{MoneyError, MoneyParseError};
 
 /// Provider-specific currency code that is not modeled by [`Currency`].
@@ -14,29 +14,6 @@ use crate::error::{MoneyError, MoneyParseError};
 pub struct OtherCurrency(Canonical);
 
 impl OtherCurrency {
-    /// Builds an unknown currency code, rejecting tokens modeled by [`Currency`].
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if `input` is empty, cannot be canonicalized, exceeds
-    /// the canonical token length cap, has invalid token boundaries, or parses
-    /// to a modeled [`Currency`] variant.
-    pub fn new(input: &str) -> Result<Self, MoneyParseError> {
-        match Currency::try_from_str(input)? {
-            Currency::Other(code) => Ok(code),
-            _ => Err(MoneyParseError::InvalidEnumValue {
-                enum_name: "Currency",
-                value: input.to_string(),
-            }),
-        }
-    }
-
-    /// Returns this unknown currency's canonical code.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        self.0.as_ref()
-    }
-
     #[doc(hidden)]
     pub(crate) const fn from_canonical_unchecked(code: Canonical) -> Self {
         Self(code)
@@ -45,21 +22,28 @@ impl OtherCurrency {
 
 impl AsRef<str> for OtherCurrency {
     fn as_ref(&self) -> &str {
-        self.as_str()
+        self.0.as_ref()
     }
 }
 
 impl FromStr for OtherCurrency {
     type Err = MoneyParseError;
 
+    /// Builds an unknown currency code, rejecting tokens modeled by [`Currency`].
     fn from_str(input: &str) -> Result<Self, Self::Err> {
-        Self::new(input)
+        match Currency::from_str(input)? {
+            Currency::Other(code) => Ok(code),
+            _ => Err(MoneyParseError::InvalidEnumValue {
+                enum_name: "Currency",
+                value: input.to_string(),
+            }),
+        }
     }
 }
 
 impl std::fmt::Display for OtherCurrency {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
+        f.write_str(self.as_ref())
     }
 }
 
@@ -68,7 +52,7 @@ impl Serialize for OtherCurrency {
     where
         S: Serializer,
     {
-        serializer.serialize_str(self.as_str())
+        serializer.serialize_str(self.as_ref())
     }
 }
 
@@ -78,7 +62,7 @@ impl<'de> Deserialize<'de> for OtherCurrency {
         D: Deserializer<'de>,
     {
         let raw = String::deserialize(deserializer)?;
-        Self::new(&raw).map_err(serde::de::Error::custom)
+        Self::from_str(&raw).map_err(serde::de::Error::custom)
     }
 }
 
@@ -103,57 +87,16 @@ pub enum Currency {
 }
 
 impl Currency {
-    /// Attempts to parse a currency from the provided string, enforcing canonical aliases.
-    ///
-    /// # Errors
-    /// Returns `MoneyParseError::InvalidEnumValue` when the input is empty,
-    /// cannot be canonicalized, or has invalid token boundaries.
-    pub fn try_from_str(input: &str) -> Result<Self, MoneyParseError> {
-        Self::from_str(input)
-    }
-
-    /// Builds an unknown currency value, rejecting tokens modeled by [`Currency`].
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if `input` is empty, cannot be canonicalized, has
-    /// invalid token boundaries, or parses to a modeled [`Currency`] variant.
-    pub fn other(input: &str) -> Result<Self, MoneyParseError> {
-        OtherCurrency::new(input).map(Self::Other)
-    }
-
-    /// Returns true if this is a major reserve currency.
-    #[must_use]
-    pub const fn is_reserve_currency(&self) -> bool {
-        matches!(
-            self,
-            Self::Iso(
-                IsoCurrency::USD
-                    | IsoCurrency::EUR
-                    | IsoCurrency::GBP
-                    | IsoCurrency::JPY
-                    | IsoCurrency::CHF
-            )
-        )
-    }
-
     /// Returns the number of decimal places (minor units) for this currency.
     ///
-    /// Policy: If ISO defines a minor unit exponent, we use it. Otherwise (for
-    /// ISO currencies without a registered exponent such as `XAU`/`XDR`, for
-    /// the built-in non-ISO variants, and for `Other` codes), we consult the
-    /// metadata registry by canonical code. If metadata is present, its
-    /// `minor_units` value is used. Otherwise, an error is returned.
-    ///
-    /// Routing every non-ISO variant through the registry keeps the source of
-    /// truth in one place (`BUILTIN_CURRENCY_METADATA`) so a future drift
-    /// between hard-coded arms and registered metadata cannot occur.
+    /// If ISO 4217 defines a minor-unit exponent, that exponent is used.
+    /// Otherwise (ISO currencies without one such as `XAU`/`XDR`, the built-in
+    /// non-ISO variants, and `Other` codes), the crate's table of non-ISO
+    /// currencies is consulted.
     ///
     /// # Errors
-    /// - Returns `MoneyError::MetadataNotFound` when no metadata can be
-    ///   resolved for the currency (e.g. an `Other` code without a registered
-    ///   overlay, or an ISO code whose ISO entry has no exponent and which has
-    ///   no overlay registered).
+    /// Returns `MoneyError::MetadataNotFound` when neither ISO 4217 nor the
+    /// non-ISO table lists the currency.
     pub fn decimal_places(&self) -> Result<u8, MoneyError> {
         if let Self::Iso(iso) = self
             && let Some(exp) = iso.exponent().and_then(|e| u8::try_from(e).ok())
@@ -161,45 +104,9 @@ impl Currency {
             return Ok(exp);
         }
 
-        currency_metadata(self.code())
-            .map(|meta| meta.minor_units)
-            .ok_or_else(|| MoneyError::MetadataNotFound {
-                currency: self.clone(),
-            })
-    }
-
-    /// Returns the human-readable name for this currency.
-    ///
-    /// ISO currencies use the canonical ISO 4217 name. Non-ISO currencies use
-    /// the metadata registry, so display-name overlays affect modeled non-ISO
-    /// variants and `Other` codes consistently.
-    #[must_use]
-    pub fn full_name(&self) -> Cow<'static, str> {
-        match self {
-            Self::Iso(iso) => Cow::Owned(iso.name().to_string()),
-            Self::BTC | Self::ETH | Self::XMR | Self::USDC | Self::USDT | Self::Other(_) => {
-                currency_metadata(self.code()).map_or_else(
-                    || Cow::Owned(self.code().to_string()),
-                    |meta| meta.full_name,
-                )
-            }
-        }
-    }
-
-    /// Returns the scaling factor for converting between major and minor units (`10^decimal_places`).
-    ///
-    /// The result is computed as `10_i64.pow(decimal_places)`, which is why
-    /// `MAX_MINOR_UNIT_DECIMALS` is capped at 18 — beyond that, `10^scale`
-    /// no longer fits in `i64`.
-    ///
-    /// # Errors
-    /// Returns `MoneyError::ConversionError` when the required precision exceeds `MAX_MINOR_UNIT_DECIMALS`.
-    pub fn minor_unit_scale(&self) -> Result<i64, MoneyError> {
-        let decimals = self.decimal_places()?;
-        if decimals > MAX_MINOR_UNIT_DECIMALS {
-            return Err(MoneyError::ConversionError);
-        }
-        Ok(10_i64.pow(u32::from(decimals)))
+        non_iso_minor_units(self.code()).ok_or_else(|| MoneyError::MetadataNotFound {
+            currency: self.clone(),
+        })
     }
 
     /// Returns the canonical string code for this value.
@@ -214,12 +121,6 @@ impl Currency {
             Self::USDT => "USDT",
             Self::Other(c) => c.as_ref(),
         }
-    }
-
-    /// Whether this value is a canonical variant (not an `Other` payload).
-    #[must_use]
-    pub const fn is_canonical(&self) -> bool {
-        !matches!(self, Self::Other(_))
     }
 }
 
@@ -308,6 +209,6 @@ impl StringCode for Currency {
     }
 
     fn is_canonical(&self) -> bool {
-        Self::is_canonical(self)
+        !matches!(self, Self::Other(_))
     }
 }

@@ -1,7 +1,7 @@
 #![cfg(feature = "dataframe")]
 use iso_currency::Currency as IsoCurrency;
 use paft_decimal::Decimal;
-use paft_money::{Currency, MonetaryAmount, Money, Price, PriceAmount, QuantityAmount};
+use paft_money::{Currency, Money, Price, PriceAmount, QuantityAmount};
 use paft_utils::dataframe::ToDataFrame;
 
 fn usd(amount: i64) -> Money {
@@ -35,14 +35,6 @@ fn price_amount_to_dataframe() {
 #[test]
 fn quantity_amount_to_dataframe() {
     let amount = QuantityAmount::from_decimal(Decimal::from(123)).unwrap();
-
-    let df = amount.to_dataframe().unwrap();
-    assert_eq!(df.height(), 1);
-}
-
-#[test]
-fn monetary_amount_to_dataframe() {
-    let amount = MonetaryAmount::new(Decimal::from(123), Currency::Iso(IsoCurrency::USD));
 
     let df = amount.to_dataframe().unwrap();
     assert_eq!(df.height(), 1);

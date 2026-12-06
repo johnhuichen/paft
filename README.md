@@ -58,7 +58,7 @@ models, DataFrame export, tracing, and backend choices are opt-in.
 | --- | --- |
 | [`paft`](paft/README.md) | Facade crate for applications that want one dependency, common re-exports, forwarded features, and runnable examples. |
 | [`paft-domain`](paft-domain/README.md) | Instruments, exchanges, asset kinds, market state, reporting/calendar periods, horizons, and validated security identifiers. |
-| [`paft-money`](paft-money/README.md) | Currency, full-precision money with checked operators, price, quantity, and runtime currency metadata. |
+| [`paft-money`](paft-money/README.md) | Currency, full-precision money with checked operators, price, and quantity. |
 | [`paft-decimal`](paft-decimal/README.md) | Backend-agnostic decimal alias and helpers, constrained decimal newtypes, canonical string serde, and decimal128 support. |
 | [`paft-market`](paft-market/README.md) | Quotes, candles, history, order books, options, news, search, downloads, and validated market request builders. |
 | [`paft-fundamentals`](paft-fundamentals/README.md) | Profiles, statements, analysis rows, holders, ESG, key statistics, and related helper models. |

@@ -146,12 +146,8 @@ fn quote_currency_is_record_context() {
 
     assert_eq!(quote.currency, usd());
     assert_eq!(
-        quote
-            .price
-            .as_ref()
-            .unwrap()
-            .with_currency(quote.currency.clone()),
-        paft_money::Price::new(Decimal::from(150), usd())
+        quote.price.as_ref().unwrap().as_decimal(),
+        &Decimal::from(150)
     );
 }
 

@@ -194,9 +194,12 @@ fn extensible_enums_preserve_other_canonical_tokens() {
 
 #[test]
 fn other_wrappers_reject_modeled_core_tokens() {
-    assert!(OtherCurrency::new("USD").is_err());
-    assert!(OtherCurrency::new("BTC").is_err());
-    assert_eq!(OtherCurrency::new("my token").unwrap().as_ref(), "MY_TOKEN");
+    assert!(OtherCurrency::from_str("USD").is_err());
+    assert!(OtherCurrency::from_str("BTC").is_err());
+    assert_eq!(
+        OtherCurrency::from_str("my token").unwrap().as_ref(),
+        "MY_TOKEN"
+    );
 
     assert!(OtherExchange::new("NASDAQ").is_err());
     assert!(OtherExchange::new("bombay").is_err());
@@ -239,7 +242,7 @@ fn other_wrappers_reject_modeled_core_tokens() {
 fn other_wrappers_reject_overlong_core_tokens() {
     let input = "x".repeat(MAX_CANONICAL_TOKEN_LEN + 1);
 
-    assert!(OtherCurrency::new(&input).is_err());
+    assert!(OtherCurrency::from_str(&input).is_err());
     assert!(Currency::from_str(&input).is_err());
 
     assert!(OtherExchange::new(&input).is_err());
@@ -264,7 +267,7 @@ fn other_wrappers_reject_overlong_core_tokens() {
 
 #[test]
 fn other_wrappers_serde_uses_checked_constructors_for_core_tokens() {
-    let currency = OtherCurrency::new("my token").unwrap();
+    let currency = OtherCurrency::from_str("my token").unwrap();
     assert_eq!(serde_json::to_string(&currency).unwrap(), "\"MY_TOKEN\"");
     let currency: OtherCurrency = serde_json::from_str("\"my token\"").unwrap();
     assert_eq!(currency.as_ref(), "MY_TOKEN");

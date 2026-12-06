@@ -15,34 +15,19 @@ fn money(amount: &str, currency: Currency) -> Money {
     Money::new(dec(amount), currency).unwrap()
 }
 
-fn set_metadata(code: &str, name: &str, units: u8) {
-    use paft_money::Locale;
-    paft_money::set_currency_metadata(
-        code,
-        name.to_string(),
-        units,
-        code.to_string(),
-        true,
-        Locale::EnUs,
-    )
-    .unwrap();
-}
-
 #[test]
 fn money_new_keeps_full_precision() {
-    set_metadata("TOK", "Token", 4);
-    let currency = Currency::try_from_str("TOK").unwrap();
-
-    assert_eq!(money("1.23456", currency).amount(), dec("1.23456"));
+    assert_eq!(
+        money("1.2345678912", Currency::BTC).amount(),
+        dec("1.2345678912")
+    );
     assert_eq!(money("0.004", usd()).amount(), dec("0.004"));
-
-    paft_money::clear_currency_metadata("TOK");
 }
 
 #[test]
-fn money_format_is_stable() {
-    assert_eq!(money("123456.789", usd()).format(), "123456.789 USD");
-    assert_eq!(money("-0.50", usd()).format(), "-0.5 USD");
+fn money_display_is_stable() {
+    assert_eq!(money("123456.789", usd()).to_string(), "123456.789 USD");
+    assert_eq!(money("-0.50", usd()).to_string(), "-0.5 USD");
 }
 
 #[test]
@@ -88,26 +73,20 @@ fn serde_accepts_and_ignores_cached_minor_units() {
 }
 
 #[test]
-fn currency_decimal_places_fallback_and_metadata() {
-    let xau = Currency::Iso(IsoCurrency::XAU);
-    assert!(xau.decimal_places().is_err());
-    set_metadata("XAU", "Gold", 3);
-    assert_eq!(xau.decimal_places().unwrap(), 3);
-    paft_money::clear_currency_metadata("XAU");
-}
-
-#[test]
-fn currency_minor_unit_scale_limits() {
-    let usd = usd();
-    assert_eq!(usd.minor_unit_scale().unwrap(), 100);
-
-    let eth_scale = Currency::ETH.minor_unit_scale().unwrap();
-    assert_eq!(eth_scale, 1_000_000_000_000_000_000);
-
+fn currency_decimal_places_uses_iso_then_non_iso_table() {
+    assert_eq!(usd().decimal_places().unwrap(), 2);
+    assert_eq!(Currency::BTC.decimal_places().unwrap(), 8);
+    assert_eq!(Currency::ETH.decimal_places().unwrap(), 18);
+    assert_eq!(
+        "SOL".parse::<Currency>().unwrap().decimal_places().unwrap(),
+        9
+    );
+    assert!(Currency::Iso(IsoCurrency::XAU).decimal_places().is_err());
     assert!(
-        Currency::try_from_str("OVER18")
-            .map(|currency| currency.minor_unit_scale())
+        "NO_METADATA"
+            .parse::<Currency>()
             .unwrap()
+            .decimal_places()
             .is_err()
     );
 }

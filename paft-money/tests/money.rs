@@ -1,9 +1,6 @@
 use iso_currency::Currency as IsoCurrency;
 use paft_decimal::Decimal;
-use paft_money::{
-    Currency, Locale, Money, MoneyError, clear_currency_metadata, override_currency_metadata,
-    set_currency_metadata,
-};
+use paft_money::{Currency, Money, MoneyError};
 use std::str::FromStr;
 
 #[cfg(feature = "dataframe")]
@@ -139,38 +136,13 @@ fn money_to_f64_returns_the_amount_as_a_float() {
     assert!((approx - 123.45).abs() < 1e-9);
 }
 
-fn set_test_metadata(code: &str, minor_units: u8) {
-    set_currency_metadata(code, code, minor_units, code, true, Locale::EnUs).unwrap();
-}
-
 #[test]
 fn money_new_requires_currency_metadata() {
-    let code = "money_no_metadata";
-    clear_currency_metadata(code);
-    let currency = Currency::other(code).unwrap();
+    let currency = Currency::from_str("money_no_metadata").unwrap();
     assert!(matches!(
         Money::new(Decimal::from(1), currency),
         Err(MoneyError::MetadataNotFound { .. })
     ));
-}
-
-#[test]
-fn money_value_survives_metadata_override_and_clear() {
-    let code = "money_scale_change";
-    clear_currency_metadata(code);
-    set_test_metadata(code, 3);
-
-    let currency = Currency::other(code).unwrap();
-    let amount = || Decimal::from_str("1.23456").unwrap();
-    let money = Money::new(amount(), currency.clone()).unwrap();
-
-    override_currency_metadata(code, code, 2, code, true, Locale::EnUs).unwrap();
-    let other = Money::new(Decimal::from_str("1.2").unwrap(), currency).unwrap();
-    assert_eq!(money.amount(), amount());
-    assert!((&money + &other).is_ok());
-
-    clear_currency_metadata(code);
-    assert_eq!(money.amount(), amount());
 }
 
 #[test]
@@ -317,12 +289,12 @@ fn money_serde_accepts_and_ignores_minor_units() {
 }
 
 #[test]
-fn money_serde_loads_without_current_metadata() {
-    let code = "money_serde_no_metadata";
-    clear_currency_metadata(code);
-
+fn money_serde_loads_without_currency_metadata() {
     let raw = "{\"amount\":\"1.234\",\"currency\":\"MONEY_SERDE_NO_METADATA\",\"minor_units\":3}";
     let money: Money = serde_json::from_str(raw).unwrap();
     assert_eq!(money.amount(), Decimal::from_str("1.234").unwrap());
-    assert_eq!(money.currency(), &Currency::other(code).unwrap());
+    assert_eq!(
+        money.currency(),
+        &Currency::from_str("money_serde_no_metadata").unwrap()
+    );
 }

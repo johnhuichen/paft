@@ -27,19 +27,17 @@ pub enum MoneyError {
         /// The actual currency found.
         found: Currency,
     },
-    /// Occurs when converting a Money amount to cents fails due to overflow or precision issues.
-    #[error("could not convert amount to minor units")]
+    /// Occurs when an arithmetic result overflows the active decimal backend.
+    #[error("amount overflows the decimal backend")]
     ConversionError,
     /// Occurs when attempting to divide by zero.
     #[error("division by zero")]
     DivisionByZero,
-    /// Occurs when attempting to use a currency without registered metadata.
+    /// Occurs when a currency's minor units are known neither from ISO 4217
+    /// nor from the crate's table of non-ISO currencies.
     #[error("metadata not registered for currency {currency}")]
     MetadataNotFound {
         /// The currency missing metadata.
         currency: Currency,
     },
-    /// Occurs when parsing a decimal amount fails.
-    #[error("invalid decimal")]
-    InvalidDecimal,
 }

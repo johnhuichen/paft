@@ -103,7 +103,40 @@ All notable changes to this project will be documented in this file.
 - **Breaking** Money: removed `MoneyError::MinorUnitMismatch` and
   `MoneyError::PrecisionExceeded`, which only the minor-unit scale produced.
 
+- **Breaking** Money/facade: removed `MonetaryAmount`, with
+  `Price::try_total` and `Price::try_total_decimal`, which returned it.
+
+- **Breaking** Money: removed `Price::from_canonical_str`,
+  `from_scaled_units`, `zero`, `try_add`, `try_sub`, `try_mul`, `try_div`,
+  `format` and `to_money_with`; `PriceAmount::with_currency` and
+  `into_inner`; `QuantityAmount::new`, `as_non_negative_decimal` and
+  `into_inner`; and `Money::format`. `Display` still writes
+  `"<amount> <CODE>"`.
+
+- **Breaking** Money: removed `Currency::try_from_str` and `Currency::other`
+  (use `FromStr`), `Currency::is_canonical` (still available through
+  `StringCode`), `Currency::is_reserve_currency`, `Currency::full_name`,
+  `Currency::minor_unit_scale`, and `OtherCurrency::new` and `as_str` (use
+  `FromStr` and `AsRef<str>`).
+
+- **Breaking** Money/facade: removed the runtime currency metadata registry:
+  `set_currency_metadata`, `override_currency_metadata`,
+  `clear_currency_metadata`, `currency_metadata`, `CurrencyMetadata`,
+  `MinorUnitError` (and `paft::Error::MinorUnit`), `Locale`,
+  `try_normalize_currency_code`, `MAX_DECIMAL_PRECISION` and
+  `MAX_MINOR_UNIT_DECIMALS`. `Currency::decimal_places` now reads ISO 4217
+  and a fixed table of non-ISO codes; the `currency_utils` module is private.
+
+- **Breaking** Money: removed `MoneyError::InvalidDecimal`, which only the
+  removed string constructors produced.
+
 ### Changed
+
+- **Breaking** Money: `Price::to_money` keeps the exact amount instead of
+  rounding to the currency's minor units.
+
+- Money: `MoneyError::ConversionError` now describes what it reports, an
+  arithmetic result that overflows the decimal backend.
 
 - **Breaking** Money: `Money` keeps full precision. It now has two fields,
   `amount` and `currency`; the captured `minor_units` scale is gone.
