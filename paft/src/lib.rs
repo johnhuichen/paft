@@ -91,8 +91,8 @@ pub mod market {
 /// Namespaced access to `paft-money` types.
 pub mod money {
     pub use paft_money::{
-        Currency, IsoCurrency, Money, MoneyError, MoneyParseError, OtherCurrency, Price,
-        PriceAmount, QuantityAmount,
+        Currency, ExchangeRate, IsoCurrency, Money, MoneyError, MoneyParseError, OtherCurrency,
+        Price, PriceAmount, QuantityAmount,
     };
     pub use paft_utils::MAX_CANONICAL_TOKEN_LEN;
 }

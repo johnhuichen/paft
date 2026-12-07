@@ -1,4 +1,5 @@
 use crate::currency::Currency;
+use crate::decimal::Decimal;
 use thiserror::Error;
 
 /// Errors emitted by the paft-money crate.
@@ -33,6 +34,24 @@ pub enum MoneyError {
     /// Occurs when attempting to divide by zero.
     #[error("division by zero")]
     DivisionByZero,
+    /// Occurs when an exchange rate is invalid (e.g., negative or zero rate).
+    #[error("invalid exchange rate: {rate}")]
+    InvalidExchangeRate {
+        /// The invalid rate value.
+        rate: Decimal,
+    },
+    /// Occurs when attempting to convert using an incompatible exchange rate.
+    #[error(
+        "incompatible exchange rate: from {from} to {to}, but money currency is {money_currency}"
+    )]
+    IncompatibleExchangeRate {
+        /// The source currency of the exchange rate.
+        from: Currency,
+        /// The target currency of the exchange rate.
+        to: Currency,
+        /// The currency of the money being converted.
+        money_currency: Currency,
+    },
     /// Occurs when a currency's minor units are known neither from ISO 4217
     /// nor from the crate's table of non-ISO currencies.
     #[error("metadata not registered for currency {currency}")]

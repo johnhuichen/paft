@@ -105,7 +105,7 @@ mod quantity;
 
 pub use currency::{Currency, OtherCurrency};
 pub use error::{MoneyError, MoneyParseError};
-pub use money::Money;
+pub use money::{ExchangeRate, Money};
 pub use price::{Price, PriceAmount};
 pub use quantity::QuantityAmount;
 
