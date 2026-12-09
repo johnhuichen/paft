@@ -77,6 +77,12 @@ All notable changes to this project will be documented in this file.
   `Result<Money, MoneyError>` (overflow, zero divisor), and `&a / &b` returns
   `Result<Decimal, MoneyError>` (currency mismatch, zero divisor, overflow).
 
+- Money: added `Money::convert(&ExchangeRate)`, which replaces
+  `try_convert`. It returns `amount × rate` in the rate's target currency
+  without rounding to minor units, and returns
+  `MoneyError::IncompatibleExchangeRate` when the amount isn't in the rate's
+  source currency.
+
 ### Removed
 
 - **Breaking** Money/facade/aggregates: removed the `panicking-money-ops`
@@ -89,9 +95,8 @@ All notable changes to this project will be documented in this file.
 - **Breaking** Money: removed `Money::new_exact`, `from_canonical_str`,
   `from_minor_units`, `as_minor_units`, `minor_units` and `zero`.
 
-- **Breaking** Money/facade: removed `ExchangeRate`, `Money::try_convert` and
-  `Money::try_convert_with`, with the `InvalidExchangeRate` and
-  `IncompatibleExchangeRate` error variants.
+- **Breaking** Money/facade: removed `Money::try_convert` and
+  `Money::try_convert_with`. Use `Money::convert` instead.
 
 - **Breaking** Money/facade: removed the `money-formatting` feature: locale
   formatting and parsing (`Money::localized`, `to_localized_string`,

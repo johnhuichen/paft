@@ -15,6 +15,49 @@ use crate::exact::{
     checked_mul_decimal, checked_sub_decimal, copy_decimal, ensure_same_currency,
 };
 
+/// How many units of `to` one unit of `from` buys.
+///
+/// Construct via [`ExchangeRate::new`], which rejects a rate that is not
+/// strictly positive and an identity rate (`from == to`) other than `1`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExchangeRate {
+    from: Currency,
+    to: Currency,
+    rate: Decimal,
+}
+
+impl ExchangeRate {
+    /// Creates an exchange rate from `from` to `to`.
+    ///
+    /// # Errors
+    /// Returns `MoneyError::InvalidExchangeRate` when `rate` is not strictly
+    /// positive, or when `from == to` and `rate != 1`.
+    pub fn new(from: Currency, to: Currency, rate: Decimal) -> Result<Self, MoneyError> {
+        if rate <= decimal::zero() || (from == to && rate != decimal::one()) {
+            return Err(MoneyError::InvalidExchangeRate { rate });
+        }
+        Ok(Self { from, to, rate })
+    }
+
+    /// Returns the source currency.
+    #[must_use]
+    pub const fn from(&self) -> &Currency {
+        &self.from
+    }
+
+    /// Returns the target currency.
+    #[must_use]
+    pub const fn to(&self) -> &Currency {
+        &self.to
+    }
+
+    /// Returns the rate: units of `to` per unit of `from`.
+    #[must_use]
+    pub fn rate(&self) -> Decimal {
+        copy_decimal(&self.rate)
+    }
+}
+
 /// Represents a financial value with its currency, enforcing safe operations.
 ///
 /// Construct via [`Money::new`]. The amount is kept exactly as given, and
@@ -92,6 +135,26 @@ impl Money {
     #[must_use]
     pub fn to_f64(&self) -> Option<f64> {
         self.amount.to_f64()
+    }
+
+    /// Converts this amount with `rate`: `amount × rate` in `rate.to()`, unrounded.
+    ///
+    /// # Errors
+    /// - [`MoneyError::IncompatibleExchangeRate`] when this amount isn't in `rate.from()`.
+    /// - [`MoneyError::ConversionError`] when the product overflows the active
+    ///   decimal backend (only possible under `rust_decimal`).
+    pub fn convert(&self, rate: &ExchangeRate) -> Result<Self, MoneyError> {
+        if self.currency != rate.from {
+            return Err(MoneyError::IncompatibleExchangeRate {
+                from: rate.from.clone(),
+                to: rate.to.clone(),
+                money_currency: self.currency.clone(),
+            });
+        }
+        Ok(Self {
+            amount: checked_mul_decimal(&self.amount, &rate.rate)?,
+            currency: rate.to.clone(),
+        })
     }
 
     fn with_amount(&self, amount: Decimal) -> Self {

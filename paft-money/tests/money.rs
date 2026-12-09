@@ -1,6 +1,6 @@
 use iso_currency::Currency as IsoCurrency;
 use paft_decimal::Decimal;
-use paft_money::{Currency, Money, MoneyError};
+use paft_money::{Currency, ExchangeRate, Money, MoneyError};
 use std::str::FromStr;
 
 #[cfg(feature = "dataframe")]
@@ -122,6 +122,68 @@ mod operator_tests {
         assert!(matches!(
             &usd(100) / &usd(0),
             Err(MoneyError::DivisionByZero)
+        ));
+    }
+}
+
+mod exchange_rate_tests {
+    use super::*;
+
+    const fn usd() -> Currency {
+        Currency::Iso(IsoCurrency::USD)
+    }
+
+    const fn dkk() -> Currency {
+        Currency::Iso(IsoCurrency::DKK)
+    }
+
+    fn dec(value: &str) -> Decimal {
+        Decimal::from_str(value).unwrap()
+    }
+
+    #[test]
+    fn new_keeps_its_currencies_and_rate() {
+        let rate = ExchangeRate::new(usd(), dkk(), dec("6.8733")).unwrap();
+        assert_eq!(rate.from(), &usd());
+        assert_eq!(rate.to(), &dkk());
+        assert_eq!(rate.rate(), dec("6.8733"));
+    }
+
+    #[test]
+    fn new_rejects_a_rate_that_is_not_positive() {
+        for rate in ["0", "-1"] {
+            assert!(matches!(
+                ExchangeRate::new(usd(), dkk(), dec(rate)),
+                Err(MoneyError::InvalidExchangeRate { .. })
+            ));
+        }
+    }
+
+    #[test]
+    fn new_accepts_an_identity_rate_of_one_only() {
+        assert!(ExchangeRate::new(usd(), usd(), dec("1")).is_ok());
+        assert!(matches!(
+            ExchangeRate::new(usd(), usd(), dec("1.5")),
+            Err(MoneyError::InvalidExchangeRate { .. })
+        ));
+    }
+
+    #[test]
+    fn convert_multiplies_into_the_target_currency_without_rounding() {
+        let rate = ExchangeRate::new(usd(), dkk(), dec("6.873300075531006")).unwrap();
+        let converted = usd_str("1.005").convert(&rate).unwrap();
+        assert_eq!(
+            converted,
+            Money::new(dec("6.907666575908661030"), dkk()).unwrap()
+        );
+    }
+
+    #[test]
+    fn convert_rejects_an_amount_not_in_the_source_currency() {
+        let rate = ExchangeRate::new(dkk(), usd(), dec("0.15")).unwrap();
+        assert!(matches!(
+            usd_str("1").convert(&rate),
+            Err(MoneyError::IncompatibleExchangeRate { .. })
         ));
     }
 }
