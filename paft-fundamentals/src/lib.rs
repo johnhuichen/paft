@@ -49,7 +49,6 @@ pub mod esg;
 pub mod holders;
 pub mod line_item;
 pub mod profile;
-mod statement_rules;
 pub mod statements;
 pub mod statistics;
 

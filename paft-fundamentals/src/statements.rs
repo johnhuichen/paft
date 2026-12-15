@@ -43,13 +43,9 @@ use paft_money::Money;
 /// total_revenue + cost_of_revenue`. A positive expense value is a credit,
 /// such as a tax benefit.
 ///
-/// To read an expense as a positive cost, call the method that negates it:
-/// [`Self::cost_of_revenue()`], [`Self::interest_expense()`],
-/// [`Self::research_and_development()`], [`Self::tax_expense()`] (for
-/// [`Self::income_tax_expense`]) and [`Self::da_income()`] (for
-/// [`Self::depreciation_and_amortization`]). A credit stays visible as a
-/// negative cost. [`Self::diluted_average_shares()`] returns its field as a
-/// plain decimal.
+/// To read an expense as a positive cost, negate the field (`-&money`). A
+/// credit stays visible as a negative cost. [`Self::diluted_average_shares`]
+/// is a share count and is not signed.
 ///
 /// The unusual-item fields and [`Self::stock_based_compensation`] follow their
 /// source's own convention instead; see each field.
@@ -433,11 +429,9 @@ pub struct MaturitySchedule {
 /// cash. Providers that publish these as unsigned magnitudes must negate them
 /// before mapping into this struct.
 ///
-/// To read them as positive payments, call the method that negates the field:
-/// [`Self::capex()`], [`Self::acquisitions()`], [`Self::repurchases()`] and
-/// [`Self::dividends_paid()`]. An unexpected inflow stays visible as a
-/// negative payment. [`Self::investment_in_working_capital()`] does the same
-/// for [`Self::change_in_working_capital`], positive when working capital grew.
+/// To read them as positive payments, negate the field (`-&money`). An
+/// unexpected inflow stays visible as a negative payment.
+/// [`Self::change_in_working_capital`] is positive when working capital grew.
 ///
 /// ## Non-cash reconciliation adjustments
 ///
