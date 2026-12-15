@@ -6,18 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- Fundamentals/statements: the row conventions are now methods of the rows.
-  `IncomeStatementRow` gains `cost_of_revenue()`, `interest_expense()`,
-  `tax_expense()`, `da_income()` and `research_and_development()`, which
-  return the expense as a positive cost by negating the (negative) field, and
-  `diluted_average_shares()`, the field as a `Decimal`. `BalanceSheetRow`
-  gains `shares_outstanding()`, the field as a `Decimal`. `CashflowRow` gains
-  `capex()`, `dividends_paid()`, `acquisitions()` and `repurchases()`, which
-  return a payment as a positive amount by negating the field, and
-  `investment_in_working_capital()`, positive when working capital grew. They
-  negate instead of taking `abs()`, so an unexpected value of the other sign
-  stays visible as a negative cost or payment. Some share a name with a field
-  of the opposite sign or another type.
+- Money: `&money / &quantity` (`QuantityAmount`) and `&money / count` (`u64`)
+  divide an amount by a share count, keeping the currency. Like the other
+  `Div` impls they return a `Result<Money, MoneyError>`: a zero divisor is
+  `MoneyError::DivisionByZero`, not a panic.
 
 - Money: `-&money` reverses the sign of an amount, keeping the currency and
   the scale. It returns a `Money`, not a `Result`, because negation cannot fail.
@@ -187,6 +179,26 @@ All notable changes to this project will be documented in this file.
   removed string constructors produced.
 
 ### Changed
+
+- Fundamentals/statements: each line item of `IncomeStatementRow`,
+  `BalanceSheetRow` and `CashflowRow` is its own type, declared in the new
+  `line_item` module (`TotalAssets`, `LongTermDebt`, `TaxRate`, ...), and holds
+  its value. A field can no longer hold another item's value. The type name is
+  the field name in `UpperCamelCase`; a name two rows share (`net_income`,
+  `depreciation_and_amortization`, `stock_based_compensation`) is one type.
+  The new `LineItem` trait names the held `Value` type, and
+  `OptionLineItemExt::value()` reads a field as an `Option<&Value>`. Every
+  item implements `From<Value>`, so `Some(money.into())` builds a field. The
+  types serialize as their value (`#[serde(transparent)]`), so a row's JSON is
+  unchanged. The types are re-exported from `paft_fundamentals`, `paft` and
+  the `paft` prelude. Only `u64` items are `Copy`; `TaxRate` is not, because
+  `Decimal` is not `Copy` under the `bigdecimal` backend.
+
+- Dataframe: the columns of a line item holding a struct keep their names
+  (`total_assets.amount`). Those holding a bare number change:
+  `tax_rate` is now `tax_rate.field_0`, `shares_outstanding` is
+  `shares_outstanding.field_0` and `treasury_shares` is
+  `treasury_shares.field_0`.
 
 - **Breaking** Decimal: `Ratio` is renamed `Fraction`, with its constraint
   error naming `Fraction`. It holds a share of a whole between 0 and 1, such

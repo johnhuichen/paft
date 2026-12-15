@@ -113,6 +113,26 @@ pub use paft_utils::dataframe;
 #[cfg(feature = "fundamentals")]
 pub mod fundamentals {
     pub use paft_fundamentals::{
+        AccountsPayable, AccountsReceivable, BasicAverageShares, BasicEps, CapitalExpenditures,
+        Cash, CashAndShortTermInvestments, CashDividendsPaid, ChangeInWorkingCapital, CommonStock,
+        CommonStockEquity, CostOfRevenue, CurrentAssets, CurrentDebt, CurrentLiabilities,
+        DebtMaturities, DepreciationAndAmortization, DilutedAdjustedFundsFromOperations,
+        DilutedAdjustedFundsFromOperationsPerShare, DilutedAverageShares, DilutedEps, Ebit, Ebitda,
+        EndCashPosition, FinancingCashflow, FreeCashFlow, Goodwill, GrossProfit, IncomeTaxExpense,
+        IncomeTaxesPaid, IntangibleAssets, InterestExpense, InterestIncome, Inventory,
+        InvestedCapital, InvestingCashflow, IssuanceOfDebt, LineItem, LongTermDebt,
+        MinorityInterest, NetIncome, NetIncomeCommonStockholders,
+        NetIncomeFromContinuingOperations, NetIncomeIncludingNoncontrollingInterests,
+        NetInterestIncome, NetPropertyPlantEquipment, NormalizedNetIncome, OperatingCashflow,
+        OperatingExpenses, OperatingIncome, OperatingLeaseMaturities, OptionLineItemExt,
+        OtherCurrentAssets, OtherCurrentLiabilities, PretaxIncome, PurchaseOfBusiness,
+        RepaymentOfDebt, RepurchaseOfCapitalStock, ResearchAndDevelopment, RetainedEarnings,
+        SellingGeneralAndAdministrative, SharesOutstanding, StockBasedCompensation,
+        TangibleBookValue, TaxEffectOfUnusualItems, TaxRate, TotalAssets, TotalDebt, TotalEquity,
+        TotalLiabilities, TotalRevenue, TotalUnusualItems, TreasuryShares, TreasuryStock,
+        WorkingCapital,
+    };
+    pub use paft_fundamentals::{
         Address, AnalysisSummary, BalanceSheetRow, Calendar, CashflowRow, CompanyProfile, Earnings,
         EarningsEstimate, EarningsQuarter, EarningsQuarterEps, EarningsTrendRow, EarningsYear,
         EpsRevisions, EpsTrend, EsgInvolvement, EsgScores, EsgSummary, FundKind, FundProfile,
@@ -123,7 +143,9 @@ pub mod fundamentals {
         RecommendationGrade, RecommendationRow, RecommendationSummary, RevenueEstimate,
         RevisionPoint, ShareCount, TransactionType, TrendPoint, UpgradeDowngradeRow,
     };
-    pub use paft_fundamentals::{analysis, esg, holders, profile, statements, statistics};
+    pub use paft_fundamentals::{
+        analysis, esg, holders, line_item, profile, statements, statistics,
+    };
 }
 
 /// Namespaced access to `paft-aggregates` (feature-gated).

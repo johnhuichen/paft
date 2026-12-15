@@ -2,12 +2,30 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::line_item::{
+    AccountsPayable, AccountsReceivable, BasicAverageShares, BasicEps, CapitalExpenditures, Cash,
+    CashAndShortTermInvestments, CashDividendsPaid, ChangeInWorkingCapital, CommonStock,
+    CommonStockEquity, CostOfRevenue, CurrentAssets, CurrentDebt, CurrentLiabilities,
+    DebtMaturities, DepreciationAndAmortization, DilutedAdjustedFundsFromOperations,
+    DilutedAdjustedFundsFromOperationsPerShare, DilutedAverageShares, DilutedEps, Ebit, Ebitda,
+    EndCashPosition, FinancingCashflow, FreeCashFlow, Goodwill, GrossProfit, IncomeTaxExpense,
+    IncomeTaxesPaid, IntangibleAssets, InterestExpense, InterestIncome, Inventory, InvestedCapital,
+    InvestingCashflow, IssuanceOfDebt, LongTermDebt, MinorityInterest, NetIncome,
+    NetIncomeCommonStockholders, NetIncomeFromContinuingOperations,
+    NetIncomeIncludingNoncontrollingInterests, NetInterestIncome, NetPropertyPlantEquipment,
+    NormalizedNetIncome, OperatingCashflow, OperatingExpenses, OperatingIncome,
+    OperatingLeaseMaturities, OtherCurrentAssets, OtherCurrentLiabilities, PretaxIncome,
+    PurchaseOfBusiness, RepaymentOfDebt, RepurchaseOfCapitalStock, ResearchAndDevelopment,
+    RetainedEarnings, SellingGeneralAndAdministrative, SharesOutstanding, StockBasedCompensation,
+    TangibleBookValue, TaxEffectOfUnusualItems, TaxRate, TotalAssets, TotalDebt, TotalEquity,
+    TotalLiabilities, TotalRevenue, TotalUnusualItems, TreasuryShares, TreasuryStock,
+    WorkingCapital,
+};
 use chrono::{DateTime, NaiveDate, Utc};
 #[cfg(feature = "dataframe")]
 use df_derive_macros::ToDataFrame;
-use paft_decimal::Decimal;
 use paft_domain::ReportingPeriod;
-use paft_money::{Money, Price, QuantityAmount};
+use paft_money::Money;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "dataframe", derive(ToDataFrame))]
@@ -25,13 +43,9 @@ use paft_money::{Money, Price, QuantityAmount};
 /// total_revenue + cost_of_revenue`. A positive expense value is a credit,
 /// such as a tax benefit.
 ///
-/// To read an expense as a positive cost, call the method that negates it:
-/// [`Self::cost_of_revenue()`], [`Self::interest_expense()`],
-/// [`Self::research_and_development()`], [`Self::tax_expense()`] (for
-/// [`Self::income_tax_expense`]) and [`Self::da_income()`] (for
-/// [`Self::depreciation_and_amortization`]). A credit stays visible as a
-/// negative cost. [`Self::diluted_average_shares()`] returns its field as a
-/// plain decimal.
+/// To read an expense as a positive cost, negate the field (`-&money`). A
+/// credit stays visible as a negative cost. [`Self::diluted_average_shares`]
+/// is a share count and is not signed.
 ///
 /// The unusual-item fields and [`Self::stock_based_compensation`] follow their
 /// source's own convention instead; see each field.
@@ -92,16 +106,16 @@ pub struct IncomeStatementRow {
     #[cfg_attr(feature = "dataframe", df_derive(as_string))]
     pub period: ReportingPeriod,
     /// Total revenue.
-    pub total_revenue: Option<Money>,
+    pub total_revenue: Option<TotalRevenue>,
     /// Cost of revenue (cost of goods sold), negative:
     /// `gross_profit = total_revenue + cost_of_revenue`.
-    pub cost_of_revenue: Option<Money>,
+    pub cost_of_revenue: Option<CostOfRevenue>,
     /// Gross profit.
-    pub gross_profit: Option<Money>,
+    pub gross_profit: Option<GrossProfit>,
     /// Research and development expense, negative.
-    pub research_and_development: Option<Money>,
+    pub research_and_development: Option<ResearchAndDevelopment>,
     /// Selling, general, and administrative expense, negative.
-    pub selling_general_and_administrative: Option<Money>,
+    pub selling_general_and_administrative: Option<SellingGeneralAndAdministrative>,
     /// Operating expenses, **excluding** cost of revenue.
     ///
     /// This is the aggregate of the operating expense lines below gross profit
@@ -121,26 +135,26 @@ pub struct IncomeStatementRow {
     ///
     /// Negative, and an aggregate as reported; see the struct-level notes on
     /// signs and derived fields.
-    pub operating_expenses: Option<Money>,
+    pub operating_expenses: Option<OperatingExpenses>,
     /// Operating income.
-    pub operating_income: Option<Money>,
+    pub operating_income: Option<OperatingIncome>,
     /// Interest income, usually **positive**; Yahoo sends a negative value
     /// for a few periods (CDLR). Yahoo sends it for most companies other than
     /// banks and insurers.
-    pub interest_income: Option<Money>,
+    pub interest_income: Option<InterestIncome>,
     /// Net interest income, a bank's interest income less its interest
     /// expense, **positive** when interest earned exceeds interest paid.
     /// Yahoo sends it only for banks.
-    pub net_interest_income: Option<Money>,
+    pub net_interest_income: Option<NetInterestIncome>,
     /// Interest expense, negative.
-    pub interest_expense: Option<Money>,
+    pub interest_expense: Option<InterestExpense>,
     /// Earnings before interest and taxes, **unadjusted**:
     /// `pretax_income - interest_expense - interest_income`.
     ///
     /// Carried as reported. Adjusted variants with further exclusions or
     /// add-backs do not belong here; see the struct-level note on what `ebit`
     /// and `ebitda` mean.
-    pub ebit: Option<Money>,
+    pub ebit: Option<Ebit>,
     /// Earnings before interest, taxes, depreciation, and amortization,
     /// **unadjusted**: [`Self::ebit`] minus
     /// [`Self::depreciation_and_amortization`], which is negative.
@@ -149,20 +163,20 @@ pub struct IncomeStatementRow {
     /// back stock-based compensation, restructuring, impairments, or other
     /// items do not belong here; see the struct-level note on what `ebit` and
     /// `ebitda` mean.
-    pub ebitda: Option<Money>,
+    pub ebitda: Option<Ebitda>,
     /// Pretax income.
-    pub pretax_income: Option<Money>,
+    pub pretax_income: Option<PretaxIncome>,
     /// Income tax expense (provision for income taxes), negative for an expense
     /// and positive for a tax benefit.
-    pub income_tax_expense: Option<Money>,
+    pub income_tax_expense: Option<IncomeTaxExpense>,
     /// Depreciation and amortization recognized on the income statement,
     /// negative like the other expense lines.
     /// [`CashflowRow::depreciation_and_amortization`] is the same amount,
     /// positive, as an add-back within operating cash flow.
-    pub depreciation_and_amortization: Option<Money>,
+    pub depreciation_and_amortization: Option<DepreciationAndAmortization>,
     /// Net income from continuing operations, before minority interests and
     /// preferred dividends are subtracted.
-    pub net_income_from_continuing_operations: Option<Money>,
+    pub net_income_from_continuing_operations: Option<NetIncomeFromContinuingOperations>,
     /// Net income including the share of non-controlling (minority)
     /// interests: [`Self::net_income_from_continuing_operations`] plus
     /// discontinued operations and extraordinary items, before minority
@@ -170,15 +184,16 @@ pub struct IncomeStatementRow {
     ///
     /// Yahoo's `NetIncomeAfterExtraordinaryItemsAndDiscontinuedOperations`;
     /// subtracting minority interests from it gives [`Self::net_income`].
-    pub net_income_including_noncontrolling_interests: Option<Money>,
+    pub net_income_including_noncontrolling_interests:
+        Option<NetIncomeIncludingNoncontrollingInterests>,
     /// Net income, after minority interests and before preferred dividends.
-    pub net_income: Option<Money>,
+    pub net_income: Option<NetIncome>,
     /// Net income attributable to common stockholders: [`Self::net_income`]
     /// less preferred dividends and other distributions. Signed, negative for
     /// a loss.
     ///
     /// Derived value as reported; see the struct-level note on derived fields.
-    pub net_income_common_stockholders: Option<Money>,
+    pub net_income_common_stockholders: Option<NetIncomeCommonStockholders>,
     /// Net income excluding items the provider identifies as unusual, as the
     /// provider computes it.
     ///
@@ -190,37 +205,37 @@ pub struct IncomeStatementRow {
     /// normalized income from the component fields instead.
     ///
     /// Derived value as reported; see the struct-level note on derived fields.
-    pub normalized_net_income: Option<Money>,
+    pub normalized_net_income: Option<NormalizedNetIncome>,
     /// The total of the items the provider labels unusual (Yahoo's
     /// `TotalUnusualItems`), signed as Morningstar sends it: a one-off cost is
     /// **positive** and a one-off gain is **negative**, because normalized
     /// income adds the value back.
-    pub total_unusual_items: Option<Money>,
+    pub total_unusual_items: Option<TotalUnusualItems>,
     /// The income tax effect of [`Self::total_unusual_items`] (Yahoo's
     /// `TaxEffectOfUnusualItems`), with the same sign as the unusual items it
     /// belongs to: positive for the tax saved on a one-off cost.
-    pub tax_effect_of_unusual_items: Option<Money>,
+    pub tax_effect_of_unusual_items: Option<TaxEffectOfUnusualItems>,
     /// Stock-based compensation, a **positive** amount, the same figure as
     /// [`CashflowRow::stock_based_compensation`].
-    pub stock_based_compensation: Option<Money>,
+    pub stock_based_compensation: Option<StockBasedCompensation>,
     /// The effective income tax rate the provider calculates for the period,
     /// as a ratio (`0.17` for 17%).
-    pub tax_rate: Option<Decimal>,
+    pub tax_rate: Option<TaxRate>,
     /// Basic earnings per share.
-    pub basic_eps: Option<Price>,
+    pub basic_eps: Option<BasicEps>,
     /// Diluted earnings per share.
-    pub diluted_eps: Option<Price>,
+    pub diluted_eps: Option<DilutedEps>,
     /// Basic weighted-average shares outstanding over the period.
     ///
     /// Weighted averages are fractional by construction, so this is a
-    /// full-precision [`QuantityAmount`] rather than an integer count. For the
+    /// full-precision [`QuantityAmount`](paft_money::QuantityAmount) rather than an integer count. For the
     /// point-in-time integral share count see
     /// [`BalanceSheetRow::shares_outstanding`].
-    pub basic_average_shares: Option<QuantityAmount>,
+    pub basic_average_shares: Option<BasicAverageShares>,
     /// Diluted weighted-average shares outstanding over the period.
     ///
     /// Fractional for the same reason as [`Self::basic_average_shares`].
-    pub diluted_average_shares: Option<QuantityAmount>,
+    pub diluted_average_shares: Option<DilutedAverageShares>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -254,59 +269,59 @@ pub struct BalanceSheetRow {
     #[cfg_attr(feature = "dataframe", df_derive(as_string))]
     pub period: ReportingPeriod,
     /// Total assets.
-    pub total_assets: Option<Money>,
+    pub total_assets: Option<TotalAssets>,
     /// Total liabilities.
-    pub total_liabilities: Option<Money>,
+    pub total_liabilities: Option<TotalLiabilities>,
     /// Total equity.
-    pub total_equity: Option<Money>,
+    pub total_equity: Option<TotalEquity>,
     /// Common stock equity: the equity belonging to common shareholders,
     /// [`Self::total_equity`] less preferred stock. Signed, negative when the
     /// company has a shareholders' deficit.
-    pub common_stock_equity: Option<Money>,
+    pub common_stock_equity: Option<CommonStockEquity>,
     /// Cash and cash equivalents.
-    pub cash: Option<Money>,
+    pub cash: Option<Cash>,
     /// Long-term debt.
-    pub long_term_debt: Option<Money>,
+    pub long_term_debt: Option<LongTermDebt>,
     /// Shares outstanding.
-    pub shares_outstanding: Option<u64>,
+    pub shares_outstanding: Option<SharesOutstanding>,
     /// Common shares held in treasury, a **positive** share count; zero for a
     /// company that holds none.
-    pub treasury_shares: Option<u64>,
+    pub treasury_shares: Option<TreasuryShares>,
     /// Total current assets.
-    pub current_assets: Option<Money>,
+    pub current_assets: Option<CurrentAssets>,
     /// Total current liabilities.
-    pub current_liabilities: Option<Money>,
+    pub current_liabilities: Option<CurrentLiabilities>,
     /// Accounts receivable, net.
-    pub accounts_receivable: Option<Money>,
+    pub accounts_receivable: Option<AccountsReceivable>,
     /// Inventory.
-    pub inventory: Option<Money>,
+    pub inventory: Option<Inventory>,
     /// Accounts payable.
-    pub accounts_payable: Option<Money>,
+    pub accounts_payable: Option<AccountsPayable>,
     /// Property, plant, and equipment, net of accumulated depreciation.
-    pub net_property_plant_equipment: Option<Money>,
+    pub net_property_plant_equipment: Option<NetPropertyPlantEquipment>,
     /// Goodwill.
-    pub goodwill: Option<Money>,
+    pub goodwill: Option<Goodwill>,
     /// Intangible assets excluding goodwill.
-    pub intangible_assets: Option<Money>,
+    pub intangible_assets: Option<IntangibleAssets>,
     /// Total debt (short-term and long-term combined).
     ///
     /// Aggregate as reported; see the struct-level note on derived fields.
-    pub total_debt: Option<Money>,
+    pub total_debt: Option<TotalDebt>,
     /// Current portion of debt due within one year.
-    pub current_debt: Option<Money>,
+    pub current_debt: Option<CurrentDebt>,
     /// Cash, cash equivalents, and short-term investments.
     ///
     /// Aggregate as reported and overlapping [`Self::cash`]; see the
     /// struct-level note on derived fields.
-    pub cash_and_short_term_investments: Option<Money>,
+    pub cash_and_short_term_investments: Option<CashAndShortTermInvestments>,
     /// Other current assets not separately itemized.
-    pub other_current_assets: Option<Money>,
+    pub other_current_assets: Option<OtherCurrentAssets>,
     /// Other current liabilities not separately itemized.
-    pub other_current_liabilities: Option<Money>,
+    pub other_current_liabilities: Option<OtherCurrentLiabilities>,
     /// Retained earnings.
-    pub retained_earnings: Option<Money>,
+    pub retained_earnings: Option<RetainedEarnings>,
     /// Common stock par/stated value.
-    pub common_stock: Option<Money>,
+    pub common_stock: Option<CommonStock>,
     /// Treasury stock.
     ///
     /// # Sign convention
@@ -316,17 +331,17 @@ pub struct BalanceSheetRow {
     /// repurchased shares reports a negative value here and zero or `None`
     /// otherwise. Providers that publish treasury stock as an unsigned
     /// magnitude must negate it before mapping into this field.
-    pub treasury_stock: Option<Money>,
+    pub treasury_stock: Option<TreasuryStock>,
     /// Minority (non-controlling) interest: the equity in subsidiaries that
     /// belongs to other shareholders, **positive** for an interest they own.
     /// `None` for a company that has none. It is not part of
     /// [`Self::total_equity`], the parent's stockholders' equity.
-    pub minority_interest: Option<Money>,
+    pub minority_interest: Option<MinorityInterest>,
     /// Working capital, conceptually `current_assets - current_liabilities`.
     /// Signed: negative when current liabilities exceed current assets.
     ///
     /// Derived value as reported; see the struct-level note on derived fields.
-    pub working_capital: Option<Money>,
+    pub working_capital: Option<WorkingCapital>,
     /// Tangible book value, conceptually `total_equity - goodwill -
     /// intangible_assets`.
     ///
@@ -334,7 +349,7 @@ pub struct BalanceSheetRow {
     /// Yahoo's figure includes preferred stock.
     ///
     /// Derived value as reported; see the struct-level note on derived fields.
-    pub tangible_book_value: Option<Money>,
+    pub tangible_book_value: Option<TangibleBookValue>,
     /// Invested capital, as the source defines it, **positive**.
     ///
     /// Yahoo's figure is total equity including minority interest plus total
@@ -342,13 +357,13 @@ pub struct BalanceSheetRow {
     /// is many times equity.
     ///
     /// Derived value as reported; see the struct-level note on derived fields.
-    pub invested_capital: Option<Money>,
+    pub invested_capital: Option<InvestedCapital>,
     /// When the company's debt falls due, from the debt maturity table of its
     /// annual or quarterly report.
-    pub debt_maturities: Option<MaturitySchedule>,
+    pub debt_maturities: Option<DebtMaturities>,
     /// When the company's operating lease payments fall due, from the lease
     /// maturity table of its annual or quarterly report.
-    pub operating_lease_maturities: Option<MaturitySchedule>,
+    pub operating_lease_maturities: Option<OperatingLeaseMaturities>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -414,11 +429,9 @@ pub struct MaturitySchedule {
 /// cash. Providers that publish these as unsigned magnitudes must negate them
 /// before mapping into this struct.
 ///
-/// To read them as positive payments, call the method that negates the field:
-/// [`Self::capex()`], [`Self::acquisitions()`], [`Self::repurchases()`] and
-/// [`Self::dividends_paid()`]. An unexpected inflow stays visible as a
-/// negative payment. [`Self::investment_in_working_capital()`] does the same
-/// for [`Self::change_in_working_capital`], positive when working capital grew.
+/// To read them as positive payments, negate the field (`-&money`). An
+/// unexpected inflow stays visible as a negative payment.
+/// [`Self::change_in_working_capital`] is positive when working capital grew.
 ///
 /// ## Non-cash reconciliation adjustments
 ///
@@ -459,26 +472,26 @@ pub struct CashflowRow {
     #[cfg_attr(feature = "dataframe", df_derive(as_string))]
     pub period: ReportingPeriod,
     /// Operating cashflow.
-    pub operating_cashflow: Option<Money>,
+    pub operating_cashflow: Option<OperatingCashflow>,
     /// Capital expenditures.
     ///
     /// Negative when cash was spent on capital assets, per the struct-level
     /// sign convention.
-    pub capital_expenditures: Option<Money>,
+    pub capital_expenditures: Option<CapitalExpenditures>,
     /// Cash paid to acquire businesses, net of the cash they held.
     ///
     /// **Negative** when cash was spent on acquisitions, per the struct-level
     /// sign convention, and zero for a period without any. Proceeds from
     /// selling businesses are not netted in.
-    pub purchase_of_business: Option<Money>,
+    pub purchase_of_business: Option<PurchaseOfBusiness>,
     /// Free cash flow.
     ///
     /// Derived value as reported; see the struct-level note on derived fields.
-    pub free_cash_flow: Option<Money>,
+    pub free_cash_flow: Option<FreeCashFlow>,
     /// Net income, the starting point of the operating-cash-flow
     /// reconciliation rather than a cash flow itself; see the struct-level
     /// sign convention.
-    pub net_income: Option<Money>,
+    pub net_income: Option<NetIncome>,
     /// Depreciation and amortization added back to net income.
     ///
     /// A non-cash reconciliation adjustment within
@@ -486,13 +499,13 @@ pub struct CashflowRow {
     /// struct-level sign convention. Distinct from
     /// [`IncomeStatementRow::depreciation_and_amortization`], which is the
     /// expense as presented on the income statement.
-    pub depreciation_and_amortization: Option<Money>,
+    pub depreciation_and_amortization: Option<DepreciationAndAmortization>,
     /// Stock-based compensation added back to net income.
     ///
     /// A non-cash reconciliation adjustment within
     /// [`Self::operating_cashflow`], positive as an add-back; see the
     /// struct-level sign convention.
-    pub stock_based_compensation: Option<Money>,
+    pub stock_based_compensation: Option<StockBasedCompensation>,
     /// Change in working capital as an adjustment within operating cash flow.
     ///
     /// This is the cash-flow-statement adjustment line, **not** the
@@ -500,38 +513,38 @@ pub struct CashflowRow {
     /// [`BalanceSheetRow::working_capital`] between two periods. The two carry
     /// opposite signs: an *increase* in working capital consumes cash and
     /// therefore appears here as a **negative** adjustment.
-    pub change_in_working_capital: Option<Money>,
+    pub change_in_working_capital: Option<ChangeInWorkingCapital>,
     /// Net cash flow from investing activities.
     ///
     /// Typically negative for a company investing more than it divests.
-    pub investing_cashflow: Option<Money>,
+    pub investing_cashflow: Option<InvestingCashflow>,
     /// Net cash flow from financing activities.
-    pub financing_cashflow: Option<Money>,
+    pub financing_cashflow: Option<FinancingCashflow>,
     /// Proceeds from issuance of debt.
     ///
     /// Positive when the company raised cash, per the struct-level sign
     /// convention.
-    pub issuance_of_debt: Option<Money>,
+    pub issuance_of_debt: Option<IssuanceOfDebt>,
     /// Repayment of debt.
     ///
     /// Negative when cash was spent repaying debt, per the struct-level sign
     /// convention.
-    pub repayment_of_debt: Option<Money>,
+    pub repayment_of_debt: Option<RepaymentOfDebt>,
     /// Repurchase of capital stock (buybacks).
     ///
     /// Negative when cash was spent on repurchases, per the struct-level sign
     /// convention.
-    pub repurchase_of_capital_stock: Option<Money>,
+    pub repurchase_of_capital_stock: Option<RepurchaseOfCapitalStock>,
     /// Cash dividends paid.
     ///
     /// Negative when cash was distributed to shareholders, per the
     /// struct-level sign convention.
-    pub cash_dividends_paid: Option<Money>,
+    pub cash_dividends_paid: Option<CashDividendsPaid>,
     /// Cash and cash equivalents at end of period.
     ///
     /// A point-in-time balance, not a flow: the struct-level sign convention
     /// does not apply, and this is positive for a company holding cash.
-    pub end_cash_position: Option<Money>,
+    pub end_cash_position: Option<EndCashPosition>,
     /// Income taxes paid in cash, from the supplemental disclosures.
     ///
     /// **Negative** for tax paid and positive for a net refund, per the
@@ -539,17 +552,18 @@ pub struct CashflowRow {
     /// [`Self::operating_cashflow`]; compare it with
     /// [`IncomeStatementRow::income_tax_expense`] to see booked tax against
     /// cash tax.
-    pub income_taxes_paid: Option<Money>,
+    pub income_taxes_paid: Option<IncomeTaxesPaid>,
     /// A REIT's diluted adjusted funds from operations (AFFO), a non-GAAP total
     /// as the company reports it: AFFO available to common stockholders plus
     /// the AFFO allocable to dilutive non-controlling interests.
     ///
     /// A performance measure, not a cash flow: the struct-level sign
     /// convention does not apply, and it is negative only for a loss.
-    pub diluted_adjusted_funds_from_operations: Option<Money>,
+    pub diluted_adjusted_funds_from_operations: Option<DilutedAdjustedFundsFromOperations>,
     /// A REIT's diluted AFFO per common share, as the company reports it,
     /// typed like [`IncomeStatementRow::diluted_eps`].
-    pub diluted_adjusted_funds_from_operations_per_share: Option<Price>,
+    pub diluted_adjusted_funds_from_operations_per_share:
+        Option<DilutedAdjustedFundsFromOperationsPerShare>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

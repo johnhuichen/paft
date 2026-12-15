@@ -1,6 +1,6 @@
 use iso_currency::Currency as IsoCurrency;
 use paft_decimal::Decimal;
-use paft_money::{Currency, ExchangeRate, Money, MoneyError};
+use paft_money::{Currency, ExchangeRate, Money, MoneyError, QuantityAmount};
 use std::str::FromStr;
 
 #[cfg(feature = "dataframe")]
@@ -131,6 +131,33 @@ mod operator_tests {
             &max / &usd_str("0.1"),
             Err(MoneyError::ConversionError)
         ));
+    }
+
+    #[test]
+    fn div_by_quantity_keeps_currency() {
+        let shares = QuantityAmount::from_decimal(Decimal::from(40)).unwrap();
+        assert_eq!((&usd(1000) / &shares).unwrap(), usd(25));
+        let fractional = QuantityAmount::from_decimal(Decimal::from_str("2.5").unwrap()).unwrap();
+        assert_eq!((&usd(100) / &fractional).unwrap(), usd(40));
+        assert_eq!((&usd(-100) / &fractional).unwrap(), usd(-40));
+    }
+
+    #[test]
+    fn div_by_zero_quantity_errors() {
+        let zero = QuantityAmount::from_decimal(Decimal::from(0)).unwrap();
+        assert!(matches!(&usd(100) / &zero, Err(MoneyError::DivisionByZero)));
+    }
+
+    #[test]
+    fn div_by_count_keeps_currency() {
+        assert_eq!((&usd(1000) / 40_u64).unwrap(), usd(25));
+        assert_eq!((&eur(-9) / 3_u64).unwrap(), eur(-3));
+        assert_eq!((&usd(5) / u64::MAX).unwrap().currency(), usd(5).currency());
+    }
+
+    #[test]
+    fn div_by_zero_count_errors() {
+        assert!(matches!(&usd(100) / 0_u64, Err(MoneyError::DivisionByZero)));
     }
 
     #[test]
