@@ -19,6 +19,11 @@ All notable changes to this project will be documented in this file.
   stays visible as a negative cost or payment. Some share a name with a field
   of the opposite sign or another type.
 
+- Money: `&money / &quantity` (`QuantityAmount`) and `&money / count` (`u64`)
+  divide an amount by a share count, keeping the currency. Like the other
+  `Div` impls they return a `Result<Money, MoneyError>`: a zero divisor is
+  `MoneyError::DivisionByZero`, not a panic.
+
 - Money: `-&money` reverses the sign of an amount, keeping the currency and
   the scale. It returns a `Money`, not a `Result`, because negation cannot fail.
 

@@ -2,6 +2,7 @@
 
 use crate::decimal::{self, Decimal, ToPrimitive};
 use crate::error::MoneyError;
+use crate::quantity::QuantityAmount;
 use serde::{Deserialize, Serialize};
 use std::hash::{Hash, Hasher};
 use std::ops::{Add, Div, Mul, Neg, Sub};
@@ -245,6 +246,36 @@ impl Div<Decimal> for &Money {
     ///   active decimal backend (only possible under `rust_decimal`).
     fn div(self, rhs: Decimal) -> Self::Output {
         Ok(self.with_amount(checked_div_decimal(&self.amount, &rhs)?))
+    }
+}
+
+impl Div<&QuantityAmount> for &Money {
+    type Output = Result<Money, MoneyError>;
+
+    /// Divides the amount by a quantity, such as a share count, keeping the
+    /// currency.
+    ///
+    /// # Errors
+    /// - [`MoneyError::DivisionByZero`] when `rhs` is zero.
+    /// - [`MoneyError::ConversionError`] when the quotient overflows the
+    ///   active decimal backend (only possible under `rust_decimal`).
+    fn div(self, rhs: &QuantityAmount) -> Self::Output {
+        Ok(self.with_amount(checked_div_decimal(&self.amount, rhs.as_decimal())?))
+    }
+}
+
+impl Div<u64> for &Money {
+    type Output = Result<Money, MoneyError>;
+
+    /// Divides the amount by a count, such as a share count, keeping the
+    /// currency.
+    ///
+    /// # Errors
+    /// - [`MoneyError::DivisionByZero`] when `rhs` is zero.
+    /// - [`MoneyError::ConversionError`] when the quotient overflows the
+    ///   active decimal backend (only possible under `rust_decimal`).
+    fn div(self, rhs: u64) -> Self::Output {
+        Ok(self.with_amount(checked_div_decimal(&self.amount, &Decimal::from(rhs))?))
     }
 }
 
