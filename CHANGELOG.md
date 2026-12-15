@@ -188,6 +188,26 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- Fundamentals/statements: each line item of `IncomeStatementRow`,
+  `BalanceSheetRow` and `CashflowRow` is its own type, declared in the new
+  `line_item` module (`TotalAssets`, `LongTermDebt`, `TaxRate`, ...), and holds
+  its value. A field can no longer hold another item's value. The type name is
+  the field name in `UpperCamelCase`; a name two rows share (`net_income`,
+  `depreciation_and_amortization`, `stock_based_compensation`) is one type.
+  The new `LineItem` trait names the held `Value` type, and
+  `OptionLineItemExt::value()` reads a field as an `Option<&Value>`. Every
+  item implements `From<Value>`, so `Some(money.into())` builds a field. The
+  types serialize as their value (`#[serde(transparent)]`), so a row's JSON is
+  unchanged. The types are re-exported from `paft_fundamentals`, `paft` and
+  the `paft` prelude. Only `u64` items are `Copy`; `TaxRate` is not, because
+  `Decimal` is not `Copy` under the `bigdecimal` backend.
+
+- Dataframe: the columns of a line item holding a struct keep their names
+  (`total_assets.amount`). Those holding a bare number change:
+  `tax_rate` is now `tax_rate.field_0`, `shares_outstanding` is
+  `shares_outstanding.field_0` and `treasury_shares` is
+  `treasury_shares.field_0`.
+
 - **Breaking** Decimal: `Ratio` is renamed `Fraction`, with its constraint
   error naming `Fraction`. It holds a share of a whole between 0 and 1, such
   as `MajorHolder::value` and `InstitutionalHolder::pct_held`; "ratio" is left

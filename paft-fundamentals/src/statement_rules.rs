@@ -9,6 +9,7 @@
 use paft_decimal::{Decimal, clone_decimal};
 use paft_money::Money;
 
+use crate::line_item::OptionLineItemExt;
 use crate::statements::{BalanceSheetRow, CashflowRow, IncomeStatementRow};
 
 impl IncomeStatementRow {
@@ -19,7 +20,7 @@ impl IncomeStatementRow {
     /// as a negative cost instead of passing for a real one.
     #[must_use]
     pub fn cost_of_revenue(&self) -> Option<Money> {
-        let amount = self.cost_of_revenue.as_ref()?;
+        let amount = self.cost_of_revenue.value()?;
         Some(-amount)
     }
 
@@ -30,7 +31,7 @@ impl IncomeStatementRow {
     /// as a negative cost instead of passing for a real one.
     #[must_use]
     pub fn interest_expense(&self) -> Option<Money> {
-        let amount = self.interest_expense.as_ref()?;
+        let amount = self.interest_expense.value()?;
         Some(-amount)
     }
 
@@ -41,7 +42,7 @@ impl IncomeStatementRow {
     /// benefit stays visible.
     #[must_use]
     pub fn tax_expense(&self) -> Option<Money> {
-        let amount = self.income_tax_expense.as_ref()?;
+        let amount = self.income_tax_expense.value()?;
         Some(-amount)
     }
 
@@ -53,7 +54,7 @@ impl IncomeStatementRow {
     /// one.
     #[must_use]
     pub fn da_income(&self) -> Option<Money> {
-        let amount = self.depreciation_and_amortization.as_ref()?;
+        let amount = self.depreciation_and_amortization.value()?;
         Some(-amount)
     }
 
@@ -65,7 +66,7 @@ impl IncomeStatementRow {
     /// one.
     #[must_use]
     pub fn research_and_development(&self) -> Option<Money> {
-        let amount = self.research_and_development.as_ref()?;
+        let amount = self.research_and_development.value()?;
         Some(-amount)
     }
 
@@ -75,7 +76,7 @@ impl IncomeStatementRow {
     #[must_use]
     pub fn diluted_average_shares(&self) -> Option<Decimal> {
         Some(clone_decimal(
-            self.diluted_average_shares.as_ref()?.as_decimal(),
+            self.diluted_average_shares.value()?.as_decimal(),
         ))
     }
 }
@@ -86,7 +87,7 @@ impl BalanceSheetRow {
     /// [`shares_outstanding`](field@Self::shares_outstanding).
     #[must_use]
     pub fn shares_outstanding(&self) -> Option<Decimal> {
-        Some(Decimal::from(self.shares_outstanding?))
+        Some(Decimal::from(*self.shares_outstanding.value()?))
     }
 }
 
@@ -99,7 +100,7 @@ impl CashflowRow {
     /// passing for a real one.
     #[must_use]
     pub fn capex(&self) -> Option<Money> {
-        let amount = self.capital_expenditures.as_ref()?;
+        let amount = self.capital_expenditures.value()?;
         Some(-amount)
     }
 
@@ -111,7 +112,7 @@ impl CashflowRow {
     /// passing for a real one.
     #[must_use]
     pub fn dividends_paid(&self) -> Option<Money> {
-        let amount = self.cash_dividends_paid.as_ref()?;
+        let amount = self.cash_dividends_paid.value()?;
         Some(-amount)
     }
 
@@ -123,7 +124,7 @@ impl CashflowRow {
     /// negative payment instead of passing for a real one.
     #[must_use]
     pub fn acquisitions(&self) -> Option<Money> {
-        let amount = self.purchase_of_business.as_ref()?;
+        let amount = self.purchase_of_business.value()?;
         Some(-amount)
     }
 
@@ -136,7 +137,7 @@ impl CashflowRow {
     /// instead of passing for a real one.
     #[must_use]
     pub fn repurchases(&self) -> Option<Money> {
-        let amount = self.repurchase_of_capital_stock.as_ref()?;
+        let amount = self.repurchase_of_capital_stock.value()?;
         Some(-amount)
     }
 
@@ -149,7 +150,7 @@ impl CashflowRow {
     /// a negative investment.
     #[must_use]
     pub fn investment_in_working_capital(&self) -> Option<Money> {
-        let amount = self.change_in_working_capital.as_ref()?;
+        let amount = self.change_in_working_capital.value()?;
         Some(-amount)
     }
 }
@@ -187,10 +188,10 @@ mod tests {
         da: Option<Money>,
     ) -> IncomeStatementRow {
         IncomeStatementRow {
-            cost_of_revenue: cost,
-            interest_expense: interest,
-            income_tax_expense: tax,
-            depreciation_and_amortization: da,
+            cost_of_revenue: cost.map(Into::into),
+            interest_expense: interest.map(Into::into),
+            income_tax_expense: tax.map(Into::into),
+            depreciation_and_amortization: da.map(Into::into),
             ..income()
         }
     }
@@ -231,12 +232,12 @@ mod tests {
     fn research_and_development_turns_the_reported_expense_into_a_positive_cost() {
         // AVGO fiscal 2025, as cached on 2026-12-12.
         let is = IncomeStatementRow {
-            research_and_development: Some(usd(-10_977_000_000)),
+            research_and_development: Some(usd(-10_977_000_000).into()),
             ..income()
         };
         assert_eq!(is.research_and_development(), Some(usd(10_977_000_000)));
         let credit = IncomeStatementRow {
-            research_and_development: Some(usd(5)),
+            research_and_development: Some(usd(5).into()),
             ..income()
         };
         assert_eq!(credit.research_and_development(), Some(usd(-5)));
@@ -247,7 +248,9 @@ mod tests {
     fn diluted_average_shares_reads_its_field_as_a_decimal() {
         let shares = Decimal::from_str("12230000000.5").unwrap();
         let is = IncomeStatementRow {
-            diluted_average_shares: Some(QuantityAmount::from_decimal(shares.clone()).unwrap()),
+            diluted_average_shares: Some(
+                QuantityAmount::from_decimal(shares.clone()).unwrap().into(),
+            ),
             ..income()
         };
         assert_eq!(is.diluted_average_shares(), Some(shares));
@@ -257,7 +260,7 @@ mod tests {
     #[test]
     fn shares_outstanding_reads_its_field_as_a_decimal() {
         let bs = BalanceSheetRow {
-            shares_outstanding: Some(12_230_000_000),
+            shares_outstanding: Some(12_230_000_000.into()),
             ..balance_sheet()
         };
         assert_eq!(
@@ -269,8 +272,8 @@ mod tests {
 
     fn cashflow_with(capital_expenditures: Money, cash_dividends_paid: Money) -> CashflowRow {
         CashflowRow {
-            capital_expenditures: Some(capital_expenditures),
-            cash_dividends_paid: Some(cash_dividends_paid),
+            capital_expenditures: Some(capital_expenditures.into()),
+            cash_dividends_paid: Some(cash_dividends_paid.into()),
             ..cashflow()
         }
     }
@@ -299,9 +302,9 @@ mod tests {
     // capital as Yahoo reports them, negative for cash spent.
     fn avgo_2024_cashflow() -> CashflowRow {
         CashflowRow {
-            purchase_of_business: Some(usd(-25_978_000_000)),
-            repurchase_of_capital_stock: Some(usd(-12_392_000_000)),
-            change_in_working_capital: Some(usd(-4_637_000_000)),
+            purchase_of_business: Some(usd(-25_978_000_000).into()),
+            repurchase_of_capital_stock: Some(usd(-12_392_000_000).into()),
+            change_in_working_capital: Some(usd(-4_637_000_000).into()),
             ..cashflow_with(usd(-548_000_000), usd(-9_814_000_000))
         }
     }
@@ -318,9 +321,9 @@ mod tests {
     fn cash_flow_inflows_stay_visible_as_negative_amounts_paid_or_invested() {
         // GOOG fiscal 2025's working capital shrank, adding $618M to operating cash flow.
         let cf = CashflowRow {
-            purchase_of_business: Some(usd(30)),
-            repurchase_of_capital_stock: Some(usd(20)),
-            change_in_working_capital: Some(usd(618_000_000)),
+            purchase_of_business: Some(usd(30).into()),
+            repurchase_of_capital_stock: Some(usd(20).into()),
+            change_in_working_capital: Some(usd(618_000_000).into()),
             ..avgo_2024_cashflow()
         };
         assert_eq!(cf.acquisitions(), Some(usd(-30)));

@@ -41,6 +41,26 @@ pub use crate::fundamentals::holders::{
     NetSharePurchaseActivity, OtherInsiderPosition, OtherTransactionType, TransactionType,
 };
 #[cfg(feature = "fundamentals")]
+pub use crate::fundamentals::line_item::{
+    AccountsPayable, AccountsReceivable, BasicAverageShares, BasicEps, CapitalExpenditures, Cash,
+    CashAndShortTermInvestments, CashDividendsPaid, ChangeInWorkingCapital, CommonStock,
+    CommonStockEquity, CostOfRevenue, CurrentAssets, CurrentDebt, CurrentLiabilities,
+    DebtMaturities, DepreciationAndAmortization, DilutedAdjustedFundsFromOperations,
+    DilutedAdjustedFundsFromOperationsPerShare, DilutedAverageShares, DilutedEps, Ebit, Ebitda,
+    EndCashPosition, FinancingCashflow, FreeCashFlow, Goodwill, GrossProfit, IncomeTaxExpense,
+    IncomeTaxesPaid, IntangibleAssets, InterestExpense, InterestIncome, Inventory, InvestedCapital,
+    InvestingCashflow, IssuanceOfDebt, LineItem, LongTermDebt, MinorityInterest, NetIncome,
+    NetIncomeCommonStockholders, NetIncomeFromContinuingOperations,
+    NetIncomeIncludingNoncontrollingInterests, NetInterestIncome, NetPropertyPlantEquipment,
+    NormalizedNetIncome, OperatingCashflow, OperatingExpenses, OperatingIncome,
+    OperatingLeaseMaturities, OptionLineItemExt, OtherCurrentAssets, OtherCurrentLiabilities,
+    PretaxIncome, PurchaseOfBusiness, RepaymentOfDebt, RepurchaseOfCapitalStock,
+    ResearchAndDevelopment, RetainedEarnings, SellingGeneralAndAdministrative, SharesOutstanding,
+    StockBasedCompensation, TangibleBookValue, TaxEffectOfUnusualItems, TaxRate, TotalAssets,
+    TotalDebt, TotalEquity, TotalLiabilities, TotalRevenue, TotalUnusualItems, TreasuryShares,
+    TreasuryStock, WorkingCapital,
+};
+#[cfg(feature = "fundamentals")]
 pub use crate::fundamentals::profile::{
     Address, CompanyProfile, FundKind, FundProfile, OtherFundKind, Profile, ShareCount,
 };
