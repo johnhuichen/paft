@@ -238,6 +238,44 @@ pub struct IncomeStatementRow {
     pub diluted_average_shares: Option<DilutedAverageShares>,
 }
 
+impl IncomeStatementRow {
+    /// A row for `period` with every figure missing.
+    #[must_use]
+    pub const fn empty(period: ReportingPeriod) -> Self {
+        Self {
+            period,
+            total_revenue: None,
+            cost_of_revenue: None,
+            gross_profit: None,
+            research_and_development: None,
+            selling_general_and_administrative: None,
+            operating_expenses: None,
+            operating_income: None,
+            interest_income: None,
+            net_interest_income: None,
+            interest_expense: None,
+            ebit: None,
+            ebitda: None,
+            pretax_income: None,
+            income_tax_expense: None,
+            depreciation_and_amortization: None,
+            net_income_from_continuing_operations: None,
+            net_income_including_noncontrolling_interests: None,
+            net_income: None,
+            net_income_common_stockholders: None,
+            normalized_net_income: None,
+            total_unusual_items: None,
+            tax_effect_of_unusual_items: None,
+            stock_based_compensation: None,
+            tax_rate: None,
+            basic_eps: None,
+            diluted_eps: None,
+            basic_average_shares: None,
+            diluted_average_shares: None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "dataframe", derive(ToDataFrame))]
 /// Balance sheet row.
@@ -364,6 +402,46 @@ pub struct BalanceSheetRow {
     /// When the company's operating lease payments fall due, from the lease
     /// maturity table of its annual or quarterly report.
     pub operating_lease_maturities: Option<OperatingLeaseMaturities>,
+}
+
+impl BalanceSheetRow {
+    /// A row for `period` with every figure missing.
+    #[must_use]
+    pub const fn empty(period: ReportingPeriod) -> Self {
+        Self {
+            period,
+            total_assets: None,
+            total_liabilities: None,
+            total_equity: None,
+            common_stock_equity: None,
+            cash: None,
+            long_term_debt: None,
+            shares_outstanding: None,
+            treasury_shares: None,
+            current_assets: None,
+            current_liabilities: None,
+            accounts_receivable: None,
+            inventory: None,
+            accounts_payable: None,
+            net_property_plant_equipment: None,
+            goodwill: None,
+            intangible_assets: None,
+            total_debt: None,
+            current_debt: None,
+            cash_and_short_term_investments: None,
+            other_current_assets: None,
+            other_current_liabilities: None,
+            retained_earnings: None,
+            common_stock: None,
+            treasury_stock: None,
+            minority_interest: None,
+            working_capital: None,
+            tangible_book_value: None,
+            invested_capital: None,
+            debt_maturities: None,
+            operating_lease_maturities: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -564,6 +642,34 @@ pub struct CashflowRow {
     /// typed like [`IncomeStatementRow::diluted_eps`].
     pub diluted_adjusted_funds_from_operations_per_share:
         Option<DilutedAdjustedFundsFromOperationsPerShare>,
+}
+
+impl CashflowRow {
+    /// A row for `period` with every figure missing.
+    #[must_use]
+    pub const fn empty(period: ReportingPeriod) -> Self {
+        Self {
+            period,
+            operating_cashflow: None,
+            capital_expenditures: None,
+            purchase_of_business: None,
+            free_cash_flow: None,
+            net_income: None,
+            depreciation_and_amortization: None,
+            stock_based_compensation: None,
+            change_in_working_capital: None,
+            investing_cashflow: None,
+            financing_cashflow: None,
+            issuance_of_debt: None,
+            repayment_of_debt: None,
+            repurchase_of_capital_stock: None,
+            cash_dividends_paid: None,
+            end_cash_position: None,
+            income_taxes_paid: None,
+            diluted_adjusted_funds_from_operations: None,
+            diluted_adjusted_funds_from_operations_per_share: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
