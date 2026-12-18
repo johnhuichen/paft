@@ -37,7 +37,7 @@ use paft_money::Money;
 /// [`Self::research_and_development`],
 /// [`Self::selling_general_and_administrative`],
 /// [`Self::operating_expenses`], [`Self::interest_expense`],
-/// [`Self::income_tax_expense`], and [`Self::depreciation_and_amortization`] -
+/// and [`Self::income_tax_expense`] -
 /// are **negative**. A line is added to reach the line below it, the same way
 /// outflows are negative on [`CashflowRow`]: for example `gross_profit =
 /// total_revenue + cost_of_revenue`. A positive expense value is a credit,
@@ -46,6 +46,10 @@ use paft_money::Money;
 /// To read an expense as a positive cost, negate the field (`-&money`). A
 /// credit stays visible as a negative cost. [`Self::diluted_average_shares`]
 /// is a share count and is not signed.
+///
+/// [`Self::depreciation_and_amortization`] has no fixed sign: it carries the
+/// sign the source sends. Yahoo sends it as the cash flow statement's
+/// add-back, a positive amount.
 ///
 /// The unusual-item fields and [`Self::stock_based_compensation`] follow their
 /// source's own convention instead; see each field.
@@ -81,8 +85,8 @@ use paft_money::Money;
 /// - [`Self::ebit`] is earnings before interest and taxes:
 ///   `pretax_income - interest_expense - interest_income`, where
 ///   `interest_expense` is negative.
-/// - [`Self::ebitda`] is [`Self::ebit`] minus
-///   [`Self::depreciation_and_amortization`], which is negative.
+/// - [`Self::ebitda`] is [`Self::ebit`] plus the amount of
+///   [`Self::depreciation_and_amortization`].
 ///
 /// A value a source reports under those definitions belongs here, even where
 /// it does not reconcile exactly to this row's own line items - sources draw
@@ -156,8 +160,8 @@ pub struct IncomeStatementRow {
     /// and `ebitda` mean.
     pub ebit: Option<Ebit>,
     /// Earnings before interest, taxes, depreciation, and amortization,
-    /// **unadjusted**: [`Self::ebit`] minus
-    /// [`Self::depreciation_and_amortization`], which is negative.
+    /// **unadjusted**: [`Self::ebit`] plus the amount of
+    /// [`Self::depreciation_and_amortization`].
     ///
     /// Carried as reported. "Adjusted EBITDA" and similar measures that add
     /// back stock-based compensation, restructuring, impairments, or other
@@ -169,10 +173,11 @@ pub struct IncomeStatementRow {
     /// Income tax expense (provision for income taxes), negative for an expense
     /// and positive for a tax benefit.
     pub income_tax_expense: Option<IncomeTaxExpense>,
-    /// Depreciation and amortization recognized on the income statement,
-    /// negative like the other expense lines.
-    /// [`CashflowRow::depreciation_and_amortization`] is the same amount,
-    /// positive, as an add-back within operating cash flow.
+    /// Depreciation and amortization recognized on the income statement, with
+    /// the sign the source sends. Yahoo sends the cash flow statement's
+    /// add-back, so it is positive.
+    /// [`CashflowRow::depreciation_and_amortization`] is the same amount as an
+    /// add-back within operating cash flow.
     pub depreciation_and_amortization: Option<DepreciationAndAmortization>,
     /// Net income from continuing operations, before minority interests and
     /// preferred dividends are subtracted.
@@ -236,6 +241,44 @@ pub struct IncomeStatementRow {
     ///
     /// Fractional for the same reason as [`Self::basic_average_shares`].
     pub diluted_average_shares: Option<DilutedAverageShares>,
+}
+
+impl IncomeStatementRow {
+    /// A row for `period` with every figure missing.
+    #[must_use]
+    pub const fn empty(period: ReportingPeriod) -> Self {
+        Self {
+            period,
+            total_revenue: None,
+            cost_of_revenue: None,
+            gross_profit: None,
+            research_and_development: None,
+            selling_general_and_administrative: None,
+            operating_expenses: None,
+            operating_income: None,
+            interest_income: None,
+            net_interest_income: None,
+            interest_expense: None,
+            ebit: None,
+            ebitda: None,
+            pretax_income: None,
+            income_tax_expense: None,
+            depreciation_and_amortization: None,
+            net_income_from_continuing_operations: None,
+            net_income_including_noncontrolling_interests: None,
+            net_income: None,
+            net_income_common_stockholders: None,
+            normalized_net_income: None,
+            total_unusual_items: None,
+            tax_effect_of_unusual_items: None,
+            stock_based_compensation: None,
+            tax_rate: None,
+            basic_eps: None,
+            diluted_eps: None,
+            basic_average_shares: None,
+            diluted_average_shares: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -366,6 +409,46 @@ pub struct BalanceSheetRow {
     pub operating_lease_maturities: Option<OperatingLeaseMaturities>,
 }
 
+impl BalanceSheetRow {
+    /// A row for `period` with every figure missing.
+    #[must_use]
+    pub const fn empty(period: ReportingPeriod) -> Self {
+        Self {
+            period,
+            total_assets: None,
+            total_liabilities: None,
+            total_equity: None,
+            common_stock_equity: None,
+            cash: None,
+            long_term_debt: None,
+            shares_outstanding: None,
+            treasury_shares: None,
+            current_assets: None,
+            current_liabilities: None,
+            accounts_receivable: None,
+            inventory: None,
+            accounts_payable: None,
+            net_property_plant_equipment: None,
+            goodwill: None,
+            intangible_assets: None,
+            total_debt: None,
+            current_debt: None,
+            cash_and_short_term_investments: None,
+            other_current_assets: None,
+            other_current_liabilities: None,
+            retained_earnings: None,
+            common_stock: None,
+            treasury_stock: None,
+            minority_interest: None,
+            working_capital: None,
+            tangible_book_value: None,
+            invested_capital: None,
+            debt_maturities: None,
+            operating_lease_maturities: None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "dataframe", derive(ToDataFrame))]
 /// The amounts due in each year after the balance sheet date, as the
@@ -410,7 +493,7 @@ pub struct MaturitySchedule {
 /// Fields that record cash actually moving - the section subtotals
 /// [`Self::operating_cashflow`], [`Self::investing_cashflow`], and
 /// [`Self::financing_cashflow`], the individual investing and financing lines
-/// [`Self::capital_expenditures`], [`Self::purchase_of_business`],
+/// [`Self::purchase_of_business`],
 /// [`Self::issuance_of_debt`], [`Self::repayment_of_debt`],
 /// [`Self::repurchase_of_capital_stock`], and
 /// [`Self::cash_dividends_paid`], the supplemental
@@ -422,12 +505,14 @@ pub struct MaturitySchedule {
 /// - **Cash outflows are negative.**
 ///
 /// This applies to outflows that are conventionally quoted as positive
-/// magnitudes elsewhere: [`Self::capital_expenditures`],
-/// [`Self::purchase_of_business`], [`Self::repayment_of_debt`],
+/// magnitudes elsewhere: [`Self::purchase_of_business`], [`Self::repayment_of_debt`],
 /// [`Self::repurchase_of_capital_stock`], and
 /// [`Self::cash_dividends_paid`] are all negative for a company that spent
 /// cash. Providers that publish these as unsigned magnitudes must negate them
 /// before mapping into this struct.
+///
+/// [`Self::capital_expenditures`] is the exception: it carries the sign the
+/// source sends. Yahoo sends the positive amount spent.
 ///
 /// To read them as positive payments, negate the field (`-&money`). An
 /// unexpected inflow stays visible as a negative payment.
@@ -475,8 +560,8 @@ pub struct CashflowRow {
     pub operating_cashflow: Option<OperatingCashflow>,
     /// Capital expenditures.
     ///
-    /// Negative when cash was spent on capital assets, per the struct-level
-    /// sign convention.
+    /// The sign the source sends. Yahoo sends the amount spent on capital
+    /// assets as a positive number, so read it as spending, not as a cash flow.
     pub capital_expenditures: Option<CapitalExpenditures>,
     /// Cash paid to acquire businesses, net of the cash they held.
     ///
@@ -497,8 +582,8 @@ pub struct CashflowRow {
     /// A non-cash reconciliation adjustment within
     /// [`Self::operating_cashflow`], positive as an add-back; see the
     /// struct-level sign convention. Distinct from
-    /// [`IncomeStatementRow::depreciation_and_amortization`], which is the
-    /// expense as presented on the income statement.
+    /// [`IncomeStatementRow::depreciation_and_amortization`], the line on the
+    /// income statement, which carries the sign the source sends.
     pub depreciation_and_amortization: Option<DepreciationAndAmortization>,
     /// Stock-based compensation added back to net income.
     ///
@@ -564,6 +649,34 @@ pub struct CashflowRow {
     /// typed like [`IncomeStatementRow::diluted_eps`].
     pub diluted_adjusted_funds_from_operations_per_share:
         Option<DilutedAdjustedFundsFromOperationsPerShare>,
+}
+
+impl CashflowRow {
+    /// A row for `period` with every figure missing.
+    #[must_use]
+    pub const fn empty(period: ReportingPeriod) -> Self {
+        Self {
+            period,
+            operating_cashflow: None,
+            capital_expenditures: None,
+            purchase_of_business: None,
+            free_cash_flow: None,
+            net_income: None,
+            depreciation_and_amortization: None,
+            stock_based_compensation: None,
+            change_in_working_capital: None,
+            investing_cashflow: None,
+            financing_cashflow: None,
+            issuance_of_debt: None,
+            repayment_of_debt: None,
+            repurchase_of_capital_stock: None,
+            cash_dividends_paid: None,
+            end_cash_position: None,
+            income_taxes_paid: None,
+            diluted_adjusted_funds_from_operations: None,
+            diluted_adjusted_funds_from_operations_per_share: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
