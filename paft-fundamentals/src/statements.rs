@@ -3,23 +3,26 @@
 use serde::{Deserialize, Serialize};
 
 use crate::line_item::{
-    AccountsPayable, AccountsReceivable, BasicAverageShares, BasicEps, CapitalExpenditures, Cash,
-    CashAndShortTermInvestments, CashDividendsPaid, ChangeInWorkingCapital, CommonStock,
-    CommonStockEquity, CostOfRevenue, CurrentAssets, CurrentDebt, CurrentLiabilities,
-    DebtMaturities, DepreciationAndAmortization, DilutedAdjustedFundsFromOperations,
-    DilutedAdjustedFundsFromOperationsPerShare, DilutedAverageShares, DilutedEps, Ebit, Ebitda,
-    EndCashPosition, FinancingCashflow, FreeCashFlow, Goodwill, GrossProfit, IncomeTaxExpense,
-    IncomeTaxesPaid, IntangibleAssets, InterestExpense, InterestIncome, Inventory, InvestedCapital,
-    InvestingCashflow, IssuanceOfDebt, LongTermDebt, MinorityInterest, NetIncome,
+    AccountsPayable, AccountsReceivable, AssociatesAndJointVenturesAdjustment, BasicAverageShares,
+    BasicEps, CapitalExpenditures, Cash, CashAndShortTermInvestments, CashDividendsPaid,
+    ChangeInWorkingCapital, CommonStock, CommonStockEquity, CostOfRevenue, CurrentAssets,
+    CurrentDebt, CurrentLiabilities, DebtMaturities, DepreciationAndAmortization,
+    DilutedAdjustedFundsFromOperations, DilutedAdjustedFundsFromOperationsPerShare,
+    DilutedAverageShares, DilutedEps, DividendAndInterestIncomeAdjustment,
+    DividendAndInvestmentIncome, Ebit, Ebitda, EndCashPosition, FinancingCashflow,
+    ForeignExchangeGainLossAdjustment, FreeCashFlow, Goodwill, GrossProfit,
+    IncomeFromAssociatesAndJointVentures, IncomeTaxExpense, IncomeTaxesPaid, IntangibleAssets,
+    InterestExpense, InterestIncome, Inventory, InvestedCapital, InvestingCashflow,
+    IrregularIncomeExpenses, IssuanceOfDebt, LongTermDebt, MinorityInterest, NetIncome,
     NetIncomeCommonStockholders, NetIncomeFromContinuingOperations,
-    NetIncomeIncludingNoncontrollingInterests, NetInterestIncome, NetPropertyPlantEquipment,
-    NormalizedNetIncome, OperatingCashflow, OperatingExpenses, OperatingIncome,
-    OperatingLeaseMaturities, OtherCurrentAssets, OtherCurrentLiabilities, PretaxIncome,
-    PurchaseOfBusiness, RepaymentOfDebt, RepurchaseOfCapitalStock, ResearchAndDevelopment,
-    RetainedEarnings, SellingGeneralAndAdministrative, SharesOutstanding, StockBasedCompensation,
-    TangibleBookValue, TaxEffectOfUnusualItems, TaxRate, TotalAssets, TotalDebt, TotalEquity,
-    TotalLiabilities, TotalRevenue, TotalUnusualItems, TreasuryShares, TreasuryStock,
-    WorkingCapital,
+    NetIncomeIncludingNoncontrollingInterests, NetInterestIncome, NetInvestmentIncome,
+    NetInvestmentIncomeAdjustment, NetPropertyPlantEquipment, NormalizedNetIncome,
+    OperatingCashflow, OperatingExpenses, OperatingIncome, OperatingLeaseMaturities,
+    OtherCurrentAssets, OtherCurrentLiabilities, PretaxIncome, PurchaseOfBusiness, RepaymentOfDebt,
+    RepurchaseOfCapitalStock, ResearchAndDevelopment, RetainedEarnings,
+    SellingGeneralAndAdministrative, SharesOutstanding, StockBasedCompensation, TangibleBookValue,
+    TaxEffectOfUnusualItems, TaxRate, TotalAssets, TotalDebt, TotalEquity, TotalLiabilities,
+    TotalRevenue, TotalUnusualItems, TreasuryShares, TreasuryStock, WorkingCapital,
 };
 use chrono::{DateTime, NaiveDate, Utc};
 #[cfg(feature = "dataframe")]
@@ -72,6 +75,9 @@ use paft_money::Money;
 ///   labels unusual removed.
 /// - [`Self::total_unusual_items`] and [`Self::tax_effect_of_unusual_items`] -
 ///   the source's own classification of one-off items.
+/// - [`Self::irregular_income_expenses`], [`Self::net_investment_income`] and
+///   their children - the source's own totals of irregular items and
+///   investment income.
 ///
 /// Recompute from the component line items when you need a value consistent
 /// with the rest of the row; use the derived field when you want what the
@@ -206,8 +212,9 @@ pub struct IncomeStatementRow {
     /// cost is positive: [`Self::net_income_from_continuing_operations`] +
     /// [`Self::total_unusual_items`] − [`Self::tax_effect_of_unusual_items`].
     /// Morningstar counts stock-based compensation among the unusual items, so
-    /// this figure adds it back. Tenable doesn't use it and computes its own
-    /// normalized income from the component fields instead.
+    /// this figure adds it back. Tenable doesn't read it; it removes
+    /// [`Self::irregular_income_expenses`] and the investment gains from
+    /// [`Self::net_income_from_continuing_operations`] instead.
     ///
     /// Derived value as reported; see the struct-level note on derived fields.
     pub normalized_net_income: Option<NormalizedNetIncome>,
@@ -215,11 +222,42 @@ pub struct IncomeStatementRow {
     /// `TotalUnusualItems`), signed as Morningstar sends it: a one-off cost is
     /// **positive** and a one-off gain is **negative**, because normalized
     /// income adds the value back.
+    ///
+    /// Tenable never reads this value, because the total counts some items
+    /// twice (for example items that also sit in
+    /// [`Self::irregular_income_expenses`] or in the investment income). It
+    /// only shows that Yahoo sent one-off data for the period.
     pub total_unusual_items: Option<TotalUnusualItems>,
     /// The income tax effect of [`Self::total_unusual_items`] (Yahoo's
     /// `TaxEffectOfUnusualItems`), with the same sign as the unusual items it
-    /// belongs to: positive for the tax saved on a one-off cost.
+    /// belongs to: positive for the tax saved on a one-off cost. Tenable does
+    /// not read it.
     pub tax_effect_of_unusual_items: Option<TaxEffectOfUnusualItems>,
+    /// Irregular income and expenses (Morningstar `IrregularIncomeExpenses`,
+    /// data ID EQO2Y), signed as Yahoo sends it: a gain is **positive** and an
+    /// expense is **negative**. It holds one-off items such as restructuring,
+    /// impairments and gains or losses on disposals, so its sign is the
+    /// opposite of [`Self::total_unusual_items`].
+    pub irregular_income_expenses: Option<IrregularIncomeExpenses>,
+    /// Net investment income (Morningstar `NetInvestmentIncome`, data ID
+    /// EQYSV), **positive** for income: dividends and interest from
+    /// investments, the gains and losses on investments, and in template N the
+    /// share of profit from associates and joint ventures.
+    /// [`Self::dividend_and_investment_income`] and, in template N,
+    /// [`Self::income_from_associates_and_joint_ventures`] are its children.
+    pub net_investment_income: Option<NetInvestmentIncome>,
+    /// Dividend and investment income (Morningstar
+    /// `DividendAndInvestmentIncome`, data ID EQF0Z), **positive** for income.
+    /// A child of [`Self::net_investment_income`]: read it only when that
+    /// parent is present.
+    pub dividend_and_investment_income: Option<DividendAndInvestmentIncome>,
+    /// Income from associates, joint ventures and other participating
+    /// interests (Morningstar
+    /// `IncomeFromAssociatesJointVenturesAndOtherParticipatingInterests`, data
+    /// ID EQZU4), **positive** for income. A child of
+    /// [`Self::net_investment_income`] in template N and a top-level line in
+    /// templates B and I: read it as a child only when that parent is present.
+    pub income_from_associates_and_joint_ventures: Option<IncomeFromAssociatesAndJointVentures>,
     /// Stock-based compensation, a **positive** amount, the same figure as
     /// [`CashflowRow::stock_based_compensation`].
     pub stock_based_compensation: Option<StockBasedCompensation>,
@@ -271,6 +309,10 @@ impl IncomeStatementRow {
             normalized_net_income: None,
             total_unusual_items: None,
             tax_effect_of_unusual_items: None,
+            irregular_income_expenses: None,
+            net_investment_income: None,
+            dividend_and_investment_income: None,
+            income_from_associates_and_joint_ventures: None,
             stock_based_compensation: None,
             tax_rate: None,
             basic_eps: None,
@@ -599,6 +641,28 @@ pub struct CashflowRow {
     /// opposite signs: an *increase* in working capital consumes cash and
     /// therefore appears here as a **negative** adjustment.
     pub change_in_working_capital: Option<ChangeInWorkingCapital>,
+    /// Net investment income or loss as a non-cash adjustment within
+    /// [`Self::operating_cashflow`] (Morningstar
+    /// `NetInvestmentIncomeLossNonCashAdjustment`, data ID EQDIO). A gain is
+    /// **negative**, because it is reversed out of operating cash flow.
+    /// [`Self::dividend_and_interest_income_adjustment`],
+    /// [`Self::associates_and_joint_ventures_adjustment`] and
+    /// [`Self::foreign_exchange_gain_loss_adjustment`] are its children.
+    pub net_investment_income_adjustment: Option<NetInvestmentIncomeAdjustment>,
+    /// Dividend and interest income as a non-cash adjustment (Morningstar
+    /// `DividendAndInterestIncomeNonCashAdjustment`, data ID EQKUL), with the
+    /// sign Yahoo sends. A child of [`Self::net_investment_income_adjustment`].
+    pub dividend_and_interest_income_adjustment: Option<DividendAndInterestIncomeAdjustment>,
+    /// Share of profit or loss from associates, joint ventures and other
+    /// equity investments as a non-cash adjustment (Morningstar
+    /// `ShareOfProfitLossFromAssociatesJointVenturesAndOtherEquityInvestmentsNonCashAdjustment`,
+    /// data ID EQNTP), with the sign Yahoo sends. A child of
+    /// [`Self::net_investment_income_adjustment`].
+    pub associates_and_joint_ventures_adjustment: Option<AssociatesAndJointVenturesAdjustment>,
+    /// Net foreign exchange gain or loss as a non-cash adjustment (Morningstar
+    /// `NetForeignExchangeGainLossNonCashAdjustment`, data ID EQ7WB), with the
+    /// sign Yahoo sends. A child of [`Self::net_investment_income_adjustment`].
+    pub foreign_exchange_gain_loss_adjustment: Option<ForeignExchangeGainLossAdjustment>,
     /// Net cash flow from investing activities.
     ///
     /// Typically negative for a company investing more than it divests.
@@ -665,6 +729,10 @@ impl CashflowRow {
             depreciation_and_amortization: None,
             stock_based_compensation: None,
             change_in_working_capital: None,
+            net_investment_income_adjustment: None,
+            dividend_and_interest_income_adjustment: None,
+            associates_and_joint_ventures_adjustment: None,
+            foreign_exchange_gain_loss_adjustment: None,
             investing_cashflow: None,
             financing_cashflow: None,
             issuance_of_debt: None,

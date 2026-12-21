@@ -113,6 +113,10 @@ line_items! {
     NormalizedNetIncome(Money);
     TotalUnusualItems(Money);
     TaxEffectOfUnusualItems(Money);
+    IrregularIncomeExpenses(Money);
+    NetInvestmentIncome(Money);
+    DividendAndInvestmentIncome(Money);
+    IncomeFromAssociatesAndJointVentures(Money);
     TaxRate(Decimal);
     BasicEps(Price);
     DilutedEps(Price);
@@ -167,6 +171,10 @@ line_items! {
     IncomeTaxesPaid(Money);
     DilutedAdjustedFundsFromOperations(Money);
     DilutedAdjustedFundsFromOperationsPerShare(Price);
+    NetInvestmentIncomeAdjustment(Money);
+    DividendAndInterestIncomeAdjustment(Money);
+    AssociatesAndJointVenturesAdjustment(Money);
+    ForeignExchangeGainLossAdjustment(Money);
 
     // Shared by more than one row
     DepreciationAndAmortization(Money);
