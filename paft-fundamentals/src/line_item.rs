@@ -117,6 +117,7 @@ line_items! {
     NetInvestmentIncome(Money);
     DividendAndInvestmentIncome(Money);
     IncomeFromAssociatesAndJointVentures(Money);
+    ForeignExchangeGainLoss(Money);
     TaxRate(Decimal);
     BasicEps(Price);
     DilutedEps(Price);
@@ -175,6 +176,8 @@ line_items! {
     DividendAndInterestIncomeAdjustment(Money);
     AssociatesAndJointVenturesAdjustment(Money);
     ForeignExchangeGainLossAdjustment(Money);
+    IrregularIncomeAdjustment(Money);
+    AssetRetirementObligationAccretionAdjustment(Money);
 
     // Shared by more than one row
     DepreciationAndAmortization(Money);

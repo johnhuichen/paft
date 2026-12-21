@@ -3,26 +3,27 @@
 use serde::{Deserialize, Serialize};
 
 use crate::line_item::{
-    AccountsPayable, AccountsReceivable, AssociatesAndJointVenturesAdjustment, BasicAverageShares,
-    BasicEps, CapitalExpenditures, Cash, CashAndShortTermInvestments, CashDividendsPaid,
-    ChangeInWorkingCapital, CommonStock, CommonStockEquity, CostOfRevenue, CurrentAssets,
-    CurrentDebt, CurrentLiabilities, DebtMaturities, DepreciationAndAmortization,
-    DilutedAdjustedFundsFromOperations, DilutedAdjustedFundsFromOperationsPerShare,
-    DilutedAverageShares, DilutedEps, DividendAndInterestIncomeAdjustment,
-    DividendAndInvestmentIncome, Ebit, Ebitda, EndCashPosition, FinancingCashflow,
-    ForeignExchangeGainLossAdjustment, FreeCashFlow, Goodwill, GrossProfit,
-    IncomeFromAssociatesAndJointVentures, IncomeTaxExpense, IncomeTaxesPaid, IntangibleAssets,
-    InterestExpense, InterestIncome, Inventory, InvestedCapital, InvestingCashflow,
-    IrregularIncomeExpenses, IssuanceOfDebt, LongTermDebt, MinorityInterest, NetIncome,
-    NetIncomeCommonStockholders, NetIncomeFromContinuingOperations,
-    NetIncomeIncludingNoncontrollingInterests, NetInterestIncome, NetInvestmentIncome,
-    NetInvestmentIncomeAdjustment, NetPropertyPlantEquipment, NormalizedNetIncome,
-    OperatingCashflow, OperatingExpenses, OperatingIncome, OperatingLeaseMaturities,
-    OtherCurrentAssets, OtherCurrentLiabilities, PretaxIncome, PurchaseOfBusiness, RepaymentOfDebt,
-    RepurchaseOfCapitalStock, ResearchAndDevelopment, RetainedEarnings,
-    SellingGeneralAndAdministrative, SharesOutstanding, StockBasedCompensation, TangibleBookValue,
-    TaxEffectOfUnusualItems, TaxRate, TotalAssets, TotalDebt, TotalEquity, TotalLiabilities,
-    TotalRevenue, TotalUnusualItems, TreasuryShares, TreasuryStock, WorkingCapital,
+    AccountsPayable, AccountsReceivable, AssetRetirementObligationAccretionAdjustment,
+    AssociatesAndJointVenturesAdjustment, BasicAverageShares, BasicEps, CapitalExpenditures, Cash,
+    CashAndShortTermInvestments, CashDividendsPaid, ChangeInWorkingCapital, CommonStock,
+    CommonStockEquity, CostOfRevenue, CurrentAssets, CurrentDebt, CurrentLiabilities,
+    DebtMaturities, DepreciationAndAmortization, DilutedAdjustedFundsFromOperations,
+    DilutedAdjustedFundsFromOperationsPerShare, DilutedAverageShares, DilutedEps,
+    DividendAndInterestIncomeAdjustment, DividendAndInvestmentIncome, Ebit, Ebitda,
+    EndCashPosition, FinancingCashflow, ForeignExchangeGainLoss, ForeignExchangeGainLossAdjustment,
+    FreeCashFlow, Goodwill, GrossProfit, IncomeFromAssociatesAndJointVentures, IncomeTaxExpense,
+    IncomeTaxesPaid, IntangibleAssets, InterestExpense, InterestIncome, Inventory, InvestedCapital,
+    InvestingCashflow, IrregularIncomeAdjustment, IrregularIncomeExpenses, IssuanceOfDebt,
+    LongTermDebt, MinorityInterest, NetIncome, NetIncomeCommonStockholders,
+    NetIncomeFromContinuingOperations, NetIncomeIncludingNoncontrollingInterests,
+    NetInterestIncome, NetInvestmentIncome, NetInvestmentIncomeAdjustment,
+    NetPropertyPlantEquipment, NormalizedNetIncome, OperatingCashflow, OperatingExpenses,
+    OperatingIncome, OperatingLeaseMaturities, OtherCurrentAssets, OtherCurrentLiabilities,
+    PretaxIncome, PurchaseOfBusiness, RepaymentOfDebt, RepurchaseOfCapitalStock,
+    ResearchAndDevelopment, RetainedEarnings, SellingGeneralAndAdministrative, SharesOutstanding,
+    StockBasedCompensation, TangibleBookValue, TaxEffectOfUnusualItems, TaxRate, TotalAssets,
+    TotalDebt, TotalEquity, TotalLiabilities, TotalRevenue, TotalUnusualItems, TreasuryShares,
+    TreasuryStock, WorkingCapital,
 };
 use chrono::{DateTime, NaiveDate, Utc};
 #[cfg(feature = "dataframe")]
@@ -258,6 +259,13 @@ pub struct IncomeStatementRow {
     /// [`Self::net_investment_income`] in template N and a top-level line in
     /// templates B and I: read it as a child only when that parent is present.
     pub income_from_associates_and_joint_ventures: Option<IncomeFromAssociatesAndJointVentures>,
+    /// Foreign exchange gains and losses (Morningstar
+    /// `GainLossOnForeignExchange`, data ID EQLYB), signed as Yahoo sends it: a
+    /// gain is **positive** and a loss **negative**. In template N it is a
+    /// child of [`Self::net_investment_income`]: read it only when that parent
+    /// is present. It holds the gains and losses from translating and settling
+    /// foreign-currency items that the company reports within investment income.
+    pub foreign_exchange_gain_loss: Option<ForeignExchangeGainLoss>,
     /// Stock-based compensation, a **positive** amount, the same figure as
     /// [`CashflowRow::stock_based_compensation`].
     pub stock_based_compensation: Option<StockBasedCompensation>,
@@ -313,6 +321,7 @@ impl IncomeStatementRow {
             net_investment_income: None,
             dividend_and_investment_income: None,
             income_from_associates_and_joint_ventures: None,
+            foreign_exchange_gain_loss: None,
             stock_based_compensation: None,
             tax_rate: None,
             basic_eps: None,
@@ -663,6 +672,21 @@ pub struct CashflowRow {
     /// `NetForeignExchangeGainLossNonCashAdjustment`, data ID EQ7WB), with the
     /// sign Yahoo sends. A child of [`Self::net_investment_income_adjustment`].
     pub foreign_exchange_gain_loss_adjustment: Option<ForeignExchangeGainLossAdjustment>,
+    /// Irregular income or loss as a non-cash adjustment within
+    /// [`Self::operating_cashflow`] (Morningstar
+    /// `IrregularIncomeLossNonCashAdjustment`, data ID EQADA). An **expense is
+    /// positive**, because it is added back to operating cash flow, so its sign
+    /// is the opposite of [`IncomeStatementRow::irregular_income_expenses`]. It
+    /// holds one-off non-cash items such as impairments and write-downs, and
+    /// [`Self::asset_retirement_obligation_accretion_adjustment`] is its child.
+    pub irregular_income_adjustment: Option<IrregularIncomeAdjustment>,
+    /// Accretion of asset retirement obligations as a non-cash adjustment
+    /// (Morningstar `AccretionOfAssetRetirementObligationNonCashAdjustment`,
+    /// data ID EQXQW), with the sign Yahoo sends. A routine cost that is a child
+    /// of [`Self::irregular_income_adjustment`]: read it only when that parent
+    /// is present.
+    pub asset_retirement_obligation_accretion_adjustment:
+        Option<AssetRetirementObligationAccretionAdjustment>,
     /// Net cash flow from investing activities.
     ///
     /// Typically negative for a company investing more than it divests.
@@ -733,6 +757,8 @@ impl CashflowRow {
             dividend_and_interest_income_adjustment: None,
             associates_and_joint_ventures_adjustment: None,
             foreign_exchange_gain_loss_adjustment: None,
+            irregular_income_adjustment: None,
+            asset_retirement_obligation_accretion_adjustment: None,
             investing_cashflow: None,
             financing_cashflow: None,
             issuance_of_debt: None,

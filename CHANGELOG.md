@@ -7,6 +7,18 @@ All notable changes to this project will be documented in this file.
 ### Added
 
 - Fundamentals/statements: `IncomeStatementRow` gains
+  `foreign_exchange_gain_loss` (`ForeignExchangeGainLoss`, Morningstar
+  `GainLossOnForeignExchange`, EQLYB, a gain is positive, a child of EQYSV).
+  `CashflowRow` gains `irregular_income_adjustment`
+  (`IrregularIncomeAdjustment`, `IrregularIncomeLossNonCashAdjustment`, EQADA,
+  an expense is positive because it is added back to operating cash flow) and
+  its child `asset_retirement_obligation_accretion_adjustment`
+  (`AssetRetirementObligationAccretionAdjustment`,
+  `AccretionOfAssetRetirementObligationNonCashAdjustment`, EQXQW, as sent). All
+  are `Money`, stored with the sign Yahoo sends. Breaking for code that
+  constructs these rows as full literals.
+
+- Fundamentals/statements: `IncomeStatementRow` gains
   `irregular_income_expenses` (EQO2Y, a gain is positive and an expense
   negative), `net_investment_income` (EQYSV, income positive),
   `dividend_and_investment_income` (EQF0Z, a child of EQYSV) and
