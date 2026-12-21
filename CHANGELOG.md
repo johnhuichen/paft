@@ -6,6 +6,25 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Fundamentals/statements: `IncomeStatementRow` gains
+  `irregular_income_expenses` (EQO2Y, a gain is positive and an expense
+  negative), `net_investment_income` (EQYSV, income positive),
+  `dividend_and_investment_income` (EQF0Z, a child of EQYSV) and
+  `income_from_associates_and_joint_ventures` (EQZU4, a child of EQYSV in
+  template N and a top-level line in templates B and I). `CashflowRow` gains
+  `net_investment_income_adjustment` (EQDIO, a gain is negative because it is
+  reversed out of operating cash flow) and its children
+  `dividend_and_interest_income_adjustment` (EQKUL),
+  `associates_and_joint_ventures_adjustment` (EQNTP) and
+  `foreign_exchange_gain_loss_adjustment` (EQ7WB). All are `Money`, each with
+  its own line item type (`IrregularIncomeExpenses`, `NetInvestmentIncome`,
+  `DividendAndInvestmentIncome`, `IncomeFromAssociatesAndJointVentures`,
+  `NetInvestmentIncomeAdjustment`, `DividendAndInterestIncomeAdjustment`,
+  `AssociatesAndJointVenturesAdjustment`, `ForeignExchangeGainLossAdjustment`).
+  The docs of `normalized_net_income`, `total_unusual_items` and
+  `tax_effect_of_unusual_items` say how Tenable uses them. Breaking for code
+  that constructs these rows as full literals.
+
 - Money: `&money / &quantity` (`QuantityAmount`) and `&money / count` (`u64`)
   divide an amount by a share count, keeping the currency. Like the other
   `Div` impls they return a `Result<Money, MoneyError>`: a zero divisor is
