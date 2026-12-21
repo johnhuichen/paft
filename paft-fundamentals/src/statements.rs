@@ -9,10 +9,11 @@ use crate::line_item::{
     CommonStockEquity, CostOfRevenue, CurrentAssets, CurrentDebt, CurrentLiabilities,
     DebtMaturities, DepreciationAndAmortization, DilutedAdjustedFundsFromOperations,
     DilutedAdjustedFundsFromOperationsPerShare, DilutedAverageShares, DilutedEps,
-    DividendAndInterestIncomeAdjustment, DividendAndInvestmentIncome, Ebit, Ebitda,
-    EndCashPosition, FinancingCashflow, ForeignExchangeGainLoss, ForeignExchangeGainLossAdjustment,
-    FreeCashFlow, Goodwill, GrossProfit, IncomeFromAssociatesAndJointVentures, IncomeTaxExpense,
-    IncomeTaxesPaid, IntangibleAssets, InterestExpense, InterestIncome, Inventory, InvestedCapital,
+    DilutedNetIncomeCommonStockholders, DividendAndInterestIncomeAdjustment,
+    DividendAndInvestmentIncome, Ebit, Ebitda, EndCashPosition, FinancingCashflow,
+    ForeignExchangeGainLoss, ForeignExchangeGainLossAdjustment, FreeCashFlow, Goodwill,
+    GrossProfit, IncomeFromAssociatesAndJointVentures, IncomeTaxExpense, IncomeTaxesPaid,
+    IntangibleAssets, InterestExpense, InterestIncome, Inventory, InvestedCapital,
     InvestingCashflow, IrregularIncomeAdjustment, IrregularIncomeExpenses, IssuanceOfDebt,
     LongTermDebt, MinorityInterest, NetIncome, NetIncomeCommonStockholders,
     NetIncomeFromContinuingOperations, NetIncomeIncludingNoncontrollingInterests,
@@ -73,6 +74,8 @@ use paft_money::Money;
 ///   the boundary defined below.
 /// - [`Self::net_income_common_stockholders`] - net income after preferred
 ///   dividends and minority interest, with source-specific deductions.
+/// - [`Self::diluted_net_income_common_stockholders`] - the same, adjusted
+///   for the assumed conversion of dilutive securities.
 /// - [`Self::normalized_net_income`] - net income with the items the source
 ///   labels unusual removed.
 /// - [`Self::total_unusual_items`] and [`Self::tax_effect_of_unusual_items`] -
@@ -207,6 +210,20 @@ pub struct IncomeStatementRow {
     ///
     /// Derived value as reported; see the struct-level note on derived fields.
     pub net_income_common_stockholders: Option<NetIncomeCommonStockholders>,
+    /// Diluted earnings available to common stockholders: the numerator of
+    /// diluted EPS. Signed, negative for a loss.
+    ///
+    /// Yahoo's `DilutedNetIncomeAvailableToCommonStockholders` (data ID
+    /// EQEO0). It starts from [`Self::net_income_common_stockholders`] and
+    /// adjusts it for assumed conversions of dilutive securities, such as
+    /// adding back the dividends on convertible preferred stock that is
+    /// assumed converted, or taking out earnings allocated to participating
+    /// securities under the two-class method. It differs from
+    /// [`Self::net_income_common_stockholders`] only for such companies, and is
+    /// the figure to divide by [`Self::diluted_average_shares`].
+    ///
+    /// Derived value as reported; see the struct-level note on derived fields.
+    pub diluted_net_income_common_stockholders: Option<DilutedNetIncomeCommonStockholders>,
     /// Net income excluding items the provider identifies as unusual, as the
     /// provider computes it.
     ///
@@ -315,6 +332,7 @@ impl IncomeStatementRow {
             net_income_including_noncontrolling_interests: None,
             net_income: None,
             net_income_common_stockholders: None,
+            diluted_net_income_common_stockholders: None,
             normalized_net_income: None,
             total_unusual_items: None,
             tax_effect_of_unusual_items: None,

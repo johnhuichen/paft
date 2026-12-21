@@ -6,6 +6,14 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Fundamentals/statements: `IncomeStatementRow` gains
+  `diluted_net_income_common_stockholders`
+  (`DilutedNetIncomeCommonStockholders`, Morningstar
+  `DilutedNetIncomeAvailableToCommonStockholders`, EQEO0, signed, negative for
+  a loss). It is `net_income_common_stockholders` adjusted for assumed
+  conversions, the numerator of diluted EPS. `Money`. Breaking for code that
+  constructs `IncomeStatementRow` as a full literal.
+
 - Fundamentals/statements: `CashflowRow` gains
   `operating_cashflow_from_continuing_operations`
   (`OperatingCashflowFromContinuingOperations`, Morningstar

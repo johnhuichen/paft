@@ -110,6 +110,7 @@ line_items! {
     NetIncomeFromContinuingOperations(Money);
     NetIncomeIncludingNoncontrollingInterests(Money);
     NetIncomeCommonStockholders(Money);
+    DilutedNetIncomeCommonStockholders(Money);
     NormalizedNetIncome(Money);
     TotalUnusualItems(Money);
     TaxEffectOfUnusualItems(Money);
