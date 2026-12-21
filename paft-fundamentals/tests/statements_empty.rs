@@ -31,4 +31,5 @@ fn empty_cashflow_row_keeps_period_and_has_no_figures() {
 
     assert_eq!(row.period, period);
     assert!(row.operating_cashflow.is_none());
+    assert!(row.operating_cashflow_from_continuing_operations.is_none());
 }

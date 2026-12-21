@@ -56,13 +56,14 @@ pub use crate::fundamentals::line_item::{
     LineItem, LongTermDebt, MinorityInterest, NetIncome, NetIncomeCommonStockholders,
     NetIncomeFromContinuingOperations, NetIncomeIncludingNoncontrollingInterests,
     NetInterestIncome, NetInvestmentIncome, NetInvestmentIncomeAdjustment,
-    NetPropertyPlantEquipment, NormalizedNetIncome, OperatingCashflow, OperatingExpenses,
-    OperatingIncome, OperatingLeaseMaturities, OptionLineItemExt, OtherCurrentAssets,
-    OtherCurrentLiabilities, PretaxIncome, PurchaseOfBusiness, RepaymentOfDebt,
-    RepurchaseOfCapitalStock, ResearchAndDevelopment, RetainedEarnings,
-    SellingGeneralAndAdministrative, SharesOutstanding, StockBasedCompensation, TangibleBookValue,
-    TaxEffectOfUnusualItems, TaxRate, TotalAssets, TotalDebt, TotalEquity, TotalLiabilities,
-    TotalRevenue, TotalUnusualItems, TreasuryShares, TreasuryStock, WorkingCapital,
+    NetPropertyPlantEquipment, NormalizedNetIncome, OperatingCashflow,
+    OperatingCashflowFromContinuingOperations, OperatingExpenses, OperatingIncome,
+    OperatingLeaseMaturities, OptionLineItemExt, OtherCurrentAssets, OtherCurrentLiabilities,
+    PretaxIncome, PurchaseOfBusiness, RepaymentOfDebt, RepurchaseOfCapitalStock,
+    ResearchAndDevelopment, RetainedEarnings, SellingGeneralAndAdministrative, SharesOutstanding,
+    StockBasedCompensation, TangibleBookValue, TaxEffectOfUnusualItems, TaxRate, TotalAssets,
+    TotalDebt, TotalEquity, TotalLiabilities, TotalRevenue, TotalUnusualItems, TreasuryShares,
+    TreasuryStock, WorkingCapital,
 };
 #[cfg(feature = "fundamentals")]
 pub use crate::fundamentals::profile::{

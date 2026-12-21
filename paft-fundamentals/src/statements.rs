@@ -17,13 +17,14 @@ use crate::line_item::{
     LongTermDebt, MinorityInterest, NetIncome, NetIncomeCommonStockholders,
     NetIncomeFromContinuingOperations, NetIncomeIncludingNoncontrollingInterests,
     NetInterestIncome, NetInvestmentIncome, NetInvestmentIncomeAdjustment,
-    NetPropertyPlantEquipment, NormalizedNetIncome, OperatingCashflow, OperatingExpenses,
-    OperatingIncome, OperatingLeaseMaturities, OtherCurrentAssets, OtherCurrentLiabilities,
-    PretaxIncome, PurchaseOfBusiness, RepaymentOfDebt, RepurchaseOfCapitalStock,
-    ResearchAndDevelopment, RetainedEarnings, SellingGeneralAndAdministrative, SharesOutstanding,
-    StockBasedCompensation, TangibleBookValue, TaxEffectOfUnusualItems, TaxRate, TotalAssets,
-    TotalDebt, TotalEquity, TotalLiabilities, TotalRevenue, TotalUnusualItems, TreasuryShares,
-    TreasuryStock, WorkingCapital,
+    NetPropertyPlantEquipment, NormalizedNetIncome, OperatingCashflow,
+    OperatingCashflowFromContinuingOperations, OperatingExpenses, OperatingIncome,
+    OperatingLeaseMaturities, OtherCurrentAssets, OtherCurrentLiabilities, PretaxIncome,
+    PurchaseOfBusiness, RepaymentOfDebt, RepurchaseOfCapitalStock, ResearchAndDevelopment,
+    RetainedEarnings, SellingGeneralAndAdministrative, SharesOutstanding, StockBasedCompensation,
+    TangibleBookValue, TaxEffectOfUnusualItems, TaxRate, TotalAssets, TotalDebt, TotalEquity,
+    TotalLiabilities, TotalRevenue, TotalUnusualItems, TreasuryShares, TreasuryStock,
+    WorkingCapital,
 };
 use chrono::{DateTime, NaiveDate, Utc};
 #[cfg(feature = "dataframe")]
@@ -609,6 +610,13 @@ pub struct CashflowRow {
     pub period: ReportingPeriod,
     /// Operating cashflow.
     pub operating_cashflow: Option<OperatingCashflow>,
+    /// Operating cashflow from continuing operations (Morningstar
+    /// `NetCashFlowFromContinuingOperatingActivitiesIndirect`, data ID EQ7Q1),
+    /// with the sign Yahoo sends. [`Self::operating_cashflow`] also includes the
+    /// cash of discontinued operations, so the gap between the two is what
+    /// discontinued operations contributed.
+    pub operating_cashflow_from_continuing_operations:
+        Option<OperatingCashflowFromContinuingOperations>,
     /// Capital expenditures.
     ///
     /// The sign the source sends. Yahoo sends the amount spent on capital
@@ -746,6 +754,7 @@ impl CashflowRow {
         Self {
             period,
             operating_cashflow: None,
+            operating_cashflow_from_continuing_operations: None,
             capital_expenditures: None,
             purchase_of_business: None,
             free_cash_flow: None,

@@ -158,6 +158,7 @@ line_items! {
 
     // Cash flow statement
     OperatingCashflow(Money);
+    OperatingCashflowFromContinuingOperations(Money);
     CapitalExpenditures(Money);
     PurchaseOfBusiness(Money);
     FreeCashFlow(Money);

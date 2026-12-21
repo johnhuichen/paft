@@ -6,6 +6,13 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Fundamentals/statements: `CashflowRow` gains
+  `operating_cashflow_from_continuing_operations`
+  (`OperatingCashflowFromContinuingOperations`, Morningstar
+  `NetCashFlowFromContinuingOperatingActivitiesIndirect`, EQ7Q1, as sent).
+  `operating_cashflow` also includes discontinued operations' cash. `Money`.
+  Breaking for code that constructs `CashflowRow` as a full literal.
+
 - Fundamentals/statements: `IncomeStatementRow` gains
   `foreign_exchange_gain_loss` (`ForeignExchangeGainLoss`, Morningstar
   `GainLossOnForeignExchange`, EQLYB, a gain is positive, a child of EQYSV).

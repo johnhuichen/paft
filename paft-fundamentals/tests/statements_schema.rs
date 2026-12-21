@@ -293,6 +293,14 @@ const CASHFLOW_SCHEMA: &[(&str, DataType)] = &[
     ("period", DataType::String),
     ("operating_cashflow.amount", DataType::Decimal(38, 10)),
     ("operating_cashflow.currency", DataType::String),
+    (
+        "operating_cashflow_from_continuing_operations.amount",
+        DataType::Decimal(38, 10),
+    ),
+    (
+        "operating_cashflow_from_continuing_operations.currency",
+        DataType::String,
+    ),
     ("capital_expenditures.amount", DataType::Decimal(38, 10)),
     ("capital_expenditures.currency", DataType::String),
     ("purchase_of_business.amount", DataType::Decimal(38, 10)),
@@ -499,6 +507,7 @@ fn cashflow_row_dataframe_schema_is_exact() {
     let row = CashflowRow {
         period: ReportingPeriod::annual(2024).unwrap(),
         operating_cashflow: Some(usd(1_200).into()),
+        operating_cashflow_from_continuing_operations: Some(usd(1_000).into()),
         capital_expenditures: Some(usd(-300).into()),
         purchase_of_business: Some(usd(-200).into()),
         free_cash_flow: Some(usd(900).into()),
@@ -609,6 +618,7 @@ fn all_none_rows_produce_the_same_schema() {
     let cashflow = CashflowRow {
         period: ReportingPeriod::annual(2024).unwrap(),
         operating_cashflow: None,
+        operating_cashflow_from_continuing_operations: None,
         capital_expenditures: None,
         purchase_of_business: None,
         free_cash_flow: None,

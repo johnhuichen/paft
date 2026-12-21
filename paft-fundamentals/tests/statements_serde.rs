@@ -77,6 +77,7 @@ fn cashflow_row() -> CashflowRow {
     CashflowRow {
         period: ReportingPeriod::annual(2024).unwrap(),
         operating_cashflow: Some(usd("1200").into()),
+        operating_cashflow_from_continuing_operations: Some(usd("1000").into()),
         capital_expenditures: Some(usd("-300").into()),
         purchase_of_business: Some(usd("-200").into()),
         free_cash_flow: Some(usd("900").into()),
@@ -255,6 +256,7 @@ fn cashflow_row_serializes_every_field_under_its_declared_name() {
         vec![
             "period",
             "operating_cashflow",
+            "operating_cashflow_from_continuing_operations",
             "capital_expenditures",
             "purchase_of_business",
             "free_cash_flow",
