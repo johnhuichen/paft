@@ -367,11 +367,12 @@ pub struct BalanceSheetRow {
     pub total_assets: Option<TotalAssets>,
     /// Total liabilities.
     pub total_liabilities: Option<TotalLiabilities>,
-    /// Total equity.
+    /// Total equity: the parent's stockholders' equity plus
+    /// [`Self::minority_interest`].
     pub total_equity: Option<TotalEquity>,
     /// Common stock equity: the equity belonging to common shareholders,
-    /// [`Self::total_equity`] less preferred stock. Signed, negative when the
-    /// company has a shareholders' deficit.
+    /// [`Self::total_equity`] less [`Self::minority_interest`] and preferred
+    /// stock. Signed, negative when the company has a shareholders' deficit.
     pub common_stock_equity: Option<CommonStockEquity>,
     /// Cash and cash equivalents.
     pub cash: Option<Cash>,
@@ -429,8 +430,9 @@ pub struct BalanceSheetRow {
     pub treasury_stock: Option<TreasuryStock>,
     /// Minority (non-controlling) interest: the equity in subsidiaries that
     /// belongs to other shareholders, **positive** for an interest they own.
-    /// `None` for a company that has none. It is not part of
-    /// [`Self::total_equity`], the parent's stockholders' equity.
+    /// `None` for a company that has none. It is part of
+    /// [`Self::total_equity`], which is the parent's stockholders' equity plus
+    /// this interest.
     pub minority_interest: Option<MinorityInterest>,
     /// Working capital, conceptually `current_assets - current_liabilities`.
     /// Signed: negative when current liabilities exceed current assets.
