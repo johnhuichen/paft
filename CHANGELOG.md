@@ -6,6 +6,12 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Fundamentals/statements: `CashflowRow` gains `common_stock_dividends_paid`
+  (`CommonStockDividendsPaid`, Morningstar `CommonStockDividendsPaid`, EQ3FF,
+  negative as sent for cash paid). It is the common part of
+  `cash_dividends_paid`, which also holds preferred dividends. `Money`.
+  Breaking for code that constructs `CashflowRow` as a full literal.
+
 - Fundamentals/statements: `IncomeStatementRow` gains
   `diluted_net_income_common_stockholders`
   (`DilutedNetIncomeCommonStockholders`, Morningstar

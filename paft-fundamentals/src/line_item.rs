@@ -170,6 +170,7 @@ line_items! {
     RepaymentOfDebt(Money);
     RepurchaseOfCapitalStock(Money);
     CashDividendsPaid(Money);
+    CommonStockDividendsPaid(Money);
     EndCashPosition(Money);
     IncomeTaxesPaid(Money);
     DilutedAdjustedFundsFromOperations(Money);

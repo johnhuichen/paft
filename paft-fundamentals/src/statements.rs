@@ -6,14 +6,14 @@ use crate::line_item::{
     AccountsPayable, AccountsReceivable, AssetRetirementObligationAccretionAdjustment,
     AssociatesAndJointVenturesAdjustment, BasicAverageShares, BasicEps, CapitalExpenditures, Cash,
     CashAndShortTermInvestments, CashDividendsPaid, ChangeInWorkingCapital, CommonStock,
-    CommonStockEquity, CostOfRevenue, CurrentAssets, CurrentDebt, CurrentLiabilities,
-    DebtMaturities, DepreciationAndAmortization, DilutedAdjustedFundsFromOperations,
-    DilutedAdjustedFundsFromOperationsPerShare, DilutedAverageShares, DilutedEps,
-    DilutedNetIncomeCommonStockholders, DividendAndInterestIncomeAdjustment,
-    DividendAndInvestmentIncome, Ebit, Ebitda, EndCashPosition, FinancingCashflow,
-    ForeignExchangeGainLoss, ForeignExchangeGainLossAdjustment, FreeCashFlow, Goodwill,
-    GrossProfit, IncomeFromAssociatesAndJointVentures, IncomeTaxExpense, IncomeTaxesPaid,
-    IntangibleAssets, InterestExpense, InterestIncome, Inventory, InvestedCapital,
+    CommonStockDividendsPaid, CommonStockEquity, CostOfRevenue, CurrentAssets, CurrentDebt,
+    CurrentLiabilities, DebtMaturities, DepreciationAndAmortization,
+    DilutedAdjustedFundsFromOperations, DilutedAdjustedFundsFromOperationsPerShare,
+    DilutedAverageShares, DilutedEps, DilutedNetIncomeCommonStockholders,
+    DividendAndInterestIncomeAdjustment, DividendAndInvestmentIncome, Ebit, Ebitda,
+    EndCashPosition, FinancingCashflow, ForeignExchangeGainLoss, ForeignExchangeGainLossAdjustment,
+    FreeCashFlow, Goodwill, GrossProfit, IncomeFromAssociatesAndJointVentures, IncomeTaxExpense,
+    IncomeTaxesPaid, IntangibleAssets, InterestExpense, InterestIncome, Inventory, InvestedCapital,
     InvestingCashflow, IrregularIncomeAdjustment, IrregularIncomeExpenses, IssuanceOfDebt,
     LongTermDebt, MinorityInterest, NetIncome, NetIncomeCommonStockholders,
     NetIncomeFromContinuingOperations, NetIncomeIncludingNoncontrollingInterests,
@@ -568,7 +568,8 @@ pub struct MaturitySchedule {
 /// [`Self::purchase_of_business`],
 /// [`Self::issuance_of_debt`], [`Self::repayment_of_debt`],
 /// [`Self::repurchase_of_capital_stock`], and
-/// [`Self::cash_dividends_paid`], the supplemental
+/// [`Self::cash_dividends_paid`], its child
+/// [`Self::common_stock_dividends_paid`], the supplemental
 /// [`Self::income_taxes_paid`], and the derived [`Self::free_cash_flow`] -
 /// are signed from the perspective of the company's cash balance, matching how
 /// the statement of cash flows is presented:
@@ -741,6 +742,18 @@ pub struct CashflowRow {
     /// Negative when cash was distributed to shareholders, per the
     /// struct-level sign convention.
     pub cash_dividends_paid: Option<CashDividendsPaid>,
+    /// Cash dividends paid to common stockholders, a child of
+    /// [`Self::cash_dividends_paid`].
+    ///
+    /// Yahoo's `CommonStockDividendsPaid` (data ID EQ3FF). The total
+    /// [`Self::cash_dividends_paid`] also holds dividends paid to preferred
+    /// stockholders, so this is the figure to compare with earnings of common
+    /// stockholders. An explicit zero means common stockholders were paid
+    /// nothing; `None` means the source has no breakdown.
+    ///
+    /// Negative when cash was distributed to common stockholders, per the
+    /// struct-level sign convention.
+    pub common_stock_dividends_paid: Option<CommonStockDividendsPaid>,
     /// Cash and cash equivalents at end of period.
     ///
     /// A point-in-time balance, not a flow: the struct-level sign convention
@@ -794,6 +807,7 @@ impl CashflowRow {
             repayment_of_debt: None,
             repurchase_of_capital_stock: None,
             cash_dividends_paid: None,
+            common_stock_dividends_paid: None,
             end_cash_position: None,
             income_taxes_paid: None,
             diluted_adjusted_funds_from_operations: None,
