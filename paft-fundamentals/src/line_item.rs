@@ -110,6 +110,7 @@ line_items! {
     NetIncomeFromContinuingOperations(Money);
     NetIncomeIncludingNoncontrollingInterests(Money);
     NetIncomeCommonStockholders(Money);
+    DilutedNetIncomeCommonStockholders(Money);
     NormalizedNetIncome(Money);
     TotalUnusualItems(Money);
     TaxEffectOfUnusualItems(Money);
@@ -117,6 +118,7 @@ line_items! {
     NetInvestmentIncome(Money);
     DividendAndInvestmentIncome(Money);
     IncomeFromAssociatesAndJointVentures(Money);
+    ForeignExchangeGainLoss(Money);
     TaxRate(Decimal);
     BasicEps(Price);
     DilutedEps(Price);
@@ -157,6 +159,7 @@ line_items! {
 
     // Cash flow statement
     OperatingCashflow(Money);
+    OperatingCashflowFromContinuingOperations(Money);
     CapitalExpenditures(Money);
     PurchaseOfBusiness(Money);
     FreeCashFlow(Money);
@@ -167,6 +170,7 @@ line_items! {
     RepaymentOfDebt(Money);
     RepurchaseOfCapitalStock(Money);
     CashDividendsPaid(Money);
+    CommonStockDividendsPaid(Money);
     EndCashPosition(Money);
     IncomeTaxesPaid(Money);
     DilutedAdjustedFundsFromOperations(Money);
@@ -175,6 +179,8 @@ line_items! {
     DividendAndInterestIncomeAdjustment(Money);
     AssociatesAndJointVenturesAdjustment(Money);
     ForeignExchangeGainLossAdjustment(Money);
+    IrregularIncomeAdjustment(Money);
+    AssetRetirementObligationAccretionAdjustment(Money);
 
     // Shared by more than one row
     DepreciationAndAmortization(Money);

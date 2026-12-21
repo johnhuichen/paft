@@ -3,26 +3,29 @@
 use serde::{Deserialize, Serialize};
 
 use crate::line_item::{
-    AccountsPayable, AccountsReceivable, AssociatesAndJointVenturesAdjustment, BasicAverageShares,
-    BasicEps, CapitalExpenditures, Cash, CashAndShortTermInvestments, CashDividendsPaid,
-    ChangeInWorkingCapital, CommonStock, CommonStockEquity, CostOfRevenue, CurrentAssets,
-    CurrentDebt, CurrentLiabilities, DebtMaturities, DepreciationAndAmortization,
+    AccountsPayable, AccountsReceivable, AssetRetirementObligationAccretionAdjustment,
+    AssociatesAndJointVenturesAdjustment, BasicAverageShares, BasicEps, CapitalExpenditures, Cash,
+    CashAndShortTermInvestments, CashDividendsPaid, ChangeInWorkingCapital, CommonStock,
+    CommonStockDividendsPaid, CommonStockEquity, CostOfRevenue, CurrentAssets, CurrentDebt,
+    CurrentLiabilities, DebtMaturities, DepreciationAndAmortization,
     DilutedAdjustedFundsFromOperations, DilutedAdjustedFundsFromOperationsPerShare,
-    DilutedAverageShares, DilutedEps, DividendAndInterestIncomeAdjustment,
-    DividendAndInvestmentIncome, Ebit, Ebitda, EndCashPosition, FinancingCashflow,
-    ForeignExchangeGainLossAdjustment, FreeCashFlow, Goodwill, GrossProfit,
-    IncomeFromAssociatesAndJointVentures, IncomeTaxExpense, IncomeTaxesPaid, IntangibleAssets,
-    InterestExpense, InterestIncome, Inventory, InvestedCapital, InvestingCashflow,
-    IrregularIncomeExpenses, IssuanceOfDebt, LongTermDebt, MinorityInterest, NetIncome,
-    NetIncomeCommonStockholders, NetIncomeFromContinuingOperations,
-    NetIncomeIncludingNoncontrollingInterests, NetInterestIncome, NetInvestmentIncome,
-    NetInvestmentIncomeAdjustment, NetPropertyPlantEquipment, NormalizedNetIncome,
-    OperatingCashflow, OperatingExpenses, OperatingIncome, OperatingLeaseMaturities,
-    OtherCurrentAssets, OtherCurrentLiabilities, PretaxIncome, PurchaseOfBusiness, RepaymentOfDebt,
-    RepurchaseOfCapitalStock, ResearchAndDevelopment, RetainedEarnings,
-    SellingGeneralAndAdministrative, SharesOutstanding, StockBasedCompensation, TangibleBookValue,
-    TaxEffectOfUnusualItems, TaxRate, TotalAssets, TotalDebt, TotalEquity, TotalLiabilities,
-    TotalRevenue, TotalUnusualItems, TreasuryShares, TreasuryStock, WorkingCapital,
+    DilutedAverageShares, DilutedEps, DilutedNetIncomeCommonStockholders,
+    DividendAndInterestIncomeAdjustment, DividendAndInvestmentIncome, Ebit, Ebitda,
+    EndCashPosition, FinancingCashflow, ForeignExchangeGainLoss, ForeignExchangeGainLossAdjustment,
+    FreeCashFlow, Goodwill, GrossProfit, IncomeFromAssociatesAndJointVentures, IncomeTaxExpense,
+    IncomeTaxesPaid, IntangibleAssets, InterestExpense, InterestIncome, Inventory, InvestedCapital,
+    InvestingCashflow, IrregularIncomeAdjustment, IrregularIncomeExpenses, IssuanceOfDebt,
+    LongTermDebt, MinorityInterest, NetIncome, NetIncomeCommonStockholders,
+    NetIncomeFromContinuingOperations, NetIncomeIncludingNoncontrollingInterests,
+    NetInterestIncome, NetInvestmentIncome, NetInvestmentIncomeAdjustment,
+    NetPropertyPlantEquipment, NormalizedNetIncome, OperatingCashflow,
+    OperatingCashflowFromContinuingOperations, OperatingExpenses, OperatingIncome,
+    OperatingLeaseMaturities, OtherCurrentAssets, OtherCurrentLiabilities, PretaxIncome,
+    PurchaseOfBusiness, RepaymentOfDebt, RepurchaseOfCapitalStock, ResearchAndDevelopment,
+    RetainedEarnings, SellingGeneralAndAdministrative, SharesOutstanding, StockBasedCompensation,
+    TangibleBookValue, TaxEffectOfUnusualItems, TaxRate, TotalAssets, TotalDebt, TotalEquity,
+    TotalLiabilities, TotalRevenue, TotalUnusualItems, TreasuryShares, TreasuryStock,
+    WorkingCapital,
 };
 use chrono::{DateTime, NaiveDate, Utc};
 #[cfg(feature = "dataframe")]
@@ -71,6 +74,8 @@ use paft_money::Money;
 ///   the boundary defined below.
 /// - [`Self::net_income_common_stockholders`] - net income after preferred
 ///   dividends and minority interest, with source-specific deductions.
+/// - [`Self::diluted_net_income_common_stockholders`] - the same, adjusted
+///   for the assumed conversion of dilutive securities.
 /// - [`Self::normalized_net_income`] - net income with the items the source
 ///   labels unusual removed.
 /// - [`Self::total_unusual_items`] and [`Self::tax_effect_of_unusual_items`] -
@@ -205,6 +210,20 @@ pub struct IncomeStatementRow {
     ///
     /// Derived value as reported; see the struct-level note on derived fields.
     pub net_income_common_stockholders: Option<NetIncomeCommonStockholders>,
+    /// Diluted earnings available to common stockholders: the numerator of
+    /// diluted EPS. Signed, negative for a loss.
+    ///
+    /// Yahoo's `DilutedNetIncomeAvailableToCommonStockholders` (data ID
+    /// EQEO0). It starts from [`Self::net_income_common_stockholders`] and
+    /// adjusts it for assumed conversions of dilutive securities, such as
+    /// adding back the dividends on convertible preferred stock that is
+    /// assumed converted, or taking out earnings allocated to participating
+    /// securities under the two-class method. It differs from
+    /// [`Self::net_income_common_stockholders`] only for such companies, and is
+    /// the figure to divide by [`Self::diluted_average_shares`].
+    ///
+    /// Derived value as reported; see the struct-level note on derived fields.
+    pub diluted_net_income_common_stockholders: Option<DilutedNetIncomeCommonStockholders>,
     /// Net income excluding items the provider identifies as unusual, as the
     /// provider computes it.
     ///
@@ -258,6 +277,13 @@ pub struct IncomeStatementRow {
     /// [`Self::net_investment_income`] in template N and a top-level line in
     /// templates B and I: read it as a child only when that parent is present.
     pub income_from_associates_and_joint_ventures: Option<IncomeFromAssociatesAndJointVentures>,
+    /// Foreign exchange gains and losses (Morningstar
+    /// `GainLossOnForeignExchange`, data ID EQLYB), signed as Yahoo sends it: a
+    /// gain is **positive** and a loss **negative**. In template N it is a
+    /// child of [`Self::net_investment_income`]: read it only when that parent
+    /// is present. It holds the gains and losses from translating and settling
+    /// foreign-currency items that the company reports within investment income.
+    pub foreign_exchange_gain_loss: Option<ForeignExchangeGainLoss>,
     /// Stock-based compensation, a **positive** amount, the same figure as
     /// [`CashflowRow::stock_based_compensation`].
     pub stock_based_compensation: Option<StockBasedCompensation>,
@@ -306,6 +332,7 @@ impl IncomeStatementRow {
             net_income_including_noncontrolling_interests: None,
             net_income: None,
             net_income_common_stockholders: None,
+            diluted_net_income_common_stockholders: None,
             normalized_net_income: None,
             total_unusual_items: None,
             tax_effect_of_unusual_items: None,
@@ -313,6 +340,7 @@ impl IncomeStatementRow {
             net_investment_income: None,
             dividend_and_investment_income: None,
             income_from_associates_and_joint_ventures: None,
+            foreign_exchange_gain_loss: None,
             stock_based_compensation: None,
             tax_rate: None,
             basic_eps: None,
@@ -357,11 +385,12 @@ pub struct BalanceSheetRow {
     pub total_assets: Option<TotalAssets>,
     /// Total liabilities.
     pub total_liabilities: Option<TotalLiabilities>,
-    /// Total equity.
+    /// Total equity: the parent's stockholders' equity plus
+    /// [`Self::minority_interest`].
     pub total_equity: Option<TotalEquity>,
     /// Common stock equity: the equity belonging to common shareholders,
-    /// [`Self::total_equity`] less preferred stock. Signed, negative when the
-    /// company has a shareholders' deficit.
+    /// [`Self::total_equity`] less [`Self::minority_interest`] and preferred
+    /// stock. Signed, negative when the company has a shareholders' deficit.
     pub common_stock_equity: Option<CommonStockEquity>,
     /// Cash and cash equivalents.
     pub cash: Option<Cash>,
@@ -419,8 +448,9 @@ pub struct BalanceSheetRow {
     pub treasury_stock: Option<TreasuryStock>,
     /// Minority (non-controlling) interest: the equity in subsidiaries that
     /// belongs to other shareholders, **positive** for an interest they own.
-    /// `None` for a company that has none. It is not part of
-    /// [`Self::total_equity`], the parent's stockholders' equity.
+    /// `None` for a company that has none. It is part of
+    /// [`Self::total_equity`], which is the parent's stockholders' equity plus
+    /// this interest.
     pub minority_interest: Option<MinorityInterest>,
     /// Working capital, conceptually `current_assets - current_liabilities`.
     /// Signed: negative when current liabilities exceed current assets.
@@ -538,7 +568,8 @@ pub struct MaturitySchedule {
 /// [`Self::purchase_of_business`],
 /// [`Self::issuance_of_debt`], [`Self::repayment_of_debt`],
 /// [`Self::repurchase_of_capital_stock`], and
-/// [`Self::cash_dividends_paid`], the supplemental
+/// [`Self::cash_dividends_paid`], its child
+/// [`Self::common_stock_dividends_paid`], the supplemental
 /// [`Self::income_taxes_paid`], and the derived [`Self::free_cash_flow`] -
 /// are signed from the perspective of the company's cash balance, matching how
 /// the statement of cash flows is presented:
@@ -600,6 +631,13 @@ pub struct CashflowRow {
     pub period: ReportingPeriod,
     /// Operating cashflow.
     pub operating_cashflow: Option<OperatingCashflow>,
+    /// Operating cashflow from continuing operations (Morningstar
+    /// `NetCashFlowFromContinuingOperatingActivitiesIndirect`, data ID EQ7Q1),
+    /// with the sign Yahoo sends. [`Self::operating_cashflow`] also includes the
+    /// cash of discontinued operations, so the gap between the two is what
+    /// discontinued operations contributed.
+    pub operating_cashflow_from_continuing_operations:
+        Option<OperatingCashflowFromContinuingOperations>,
     /// Capital expenditures.
     ///
     /// The sign the source sends. Yahoo sends the amount spent on capital
@@ -663,6 +701,21 @@ pub struct CashflowRow {
     /// `NetForeignExchangeGainLossNonCashAdjustment`, data ID EQ7WB), with the
     /// sign Yahoo sends. A child of [`Self::net_investment_income_adjustment`].
     pub foreign_exchange_gain_loss_adjustment: Option<ForeignExchangeGainLossAdjustment>,
+    /// Irregular income or loss as a non-cash adjustment within
+    /// [`Self::operating_cashflow`] (Morningstar
+    /// `IrregularIncomeLossNonCashAdjustment`, data ID EQADA). An **expense is
+    /// positive**, because it is added back to operating cash flow, so its sign
+    /// is the opposite of [`IncomeStatementRow::irregular_income_expenses`]. It
+    /// holds one-off non-cash items such as impairments and write-downs, and
+    /// [`Self::asset_retirement_obligation_accretion_adjustment`] is its child.
+    pub irregular_income_adjustment: Option<IrregularIncomeAdjustment>,
+    /// Accretion of asset retirement obligations as a non-cash adjustment
+    /// (Morningstar `AccretionOfAssetRetirementObligationNonCashAdjustment`,
+    /// data ID EQXQW), with the sign Yahoo sends. A routine cost that is a child
+    /// of [`Self::irregular_income_adjustment`]: read it only when that parent
+    /// is present.
+    pub asset_retirement_obligation_accretion_adjustment:
+        Option<AssetRetirementObligationAccretionAdjustment>,
     /// Net cash flow from investing activities.
     ///
     /// Typically negative for a company investing more than it divests.
@@ -689,6 +742,18 @@ pub struct CashflowRow {
     /// Negative when cash was distributed to shareholders, per the
     /// struct-level sign convention.
     pub cash_dividends_paid: Option<CashDividendsPaid>,
+    /// Cash dividends paid to common stockholders, a child of
+    /// [`Self::cash_dividends_paid`].
+    ///
+    /// Yahoo's `CommonStockDividendsPaid` (data ID EQ3FF). The total
+    /// [`Self::cash_dividends_paid`] also holds dividends paid to preferred
+    /// stockholders, so this is the figure to compare with earnings of common
+    /// stockholders. An explicit zero means common stockholders were paid
+    /// nothing; `None` means the source has no breakdown.
+    ///
+    /// Negative when cash was distributed to common stockholders, per the
+    /// struct-level sign convention.
+    pub common_stock_dividends_paid: Option<CommonStockDividendsPaid>,
     /// Cash and cash equivalents at end of period.
     ///
     /// A point-in-time balance, not a flow: the struct-level sign convention
@@ -722,6 +787,7 @@ impl CashflowRow {
         Self {
             period,
             operating_cashflow: None,
+            operating_cashflow_from_continuing_operations: None,
             capital_expenditures: None,
             purchase_of_business: None,
             free_cash_flow: None,
@@ -733,12 +799,15 @@ impl CashflowRow {
             dividend_and_interest_income_adjustment: None,
             associates_and_joint_ventures_adjustment: None,
             foreign_exchange_gain_loss_adjustment: None,
+            irregular_income_adjustment: None,
+            asset_retirement_obligation_accretion_adjustment: None,
             investing_cashflow: None,
             financing_cashflow: None,
             issuance_of_debt: None,
             repayment_of_debt: None,
             repurchase_of_capital_stock: None,
             cash_dividends_paid: None,
+            common_stock_dividends_paid: None,
             end_cash_position: None,
             income_taxes_paid: None,
             diluted_adjusted_funds_from_operations: None,

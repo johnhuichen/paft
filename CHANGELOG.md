@@ -6,6 +6,39 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- Fundamentals/statements: `CashflowRow` gains `common_stock_dividends_paid`
+  (`CommonStockDividendsPaid`, Morningstar `CommonStockDividendsPaid`, EQ3FF,
+  negative as sent for cash paid). It is the common part of
+  `cash_dividends_paid`, which also holds preferred dividends. `Money`.
+  Breaking for code that constructs `CashflowRow` as a full literal.
+
+- Fundamentals/statements: `IncomeStatementRow` gains
+  `diluted_net_income_common_stockholders`
+  (`DilutedNetIncomeCommonStockholders`, Morningstar
+  `DilutedNetIncomeAvailableToCommonStockholders`, EQEO0, signed, negative for
+  a loss). It is `net_income_common_stockholders` adjusted for assumed
+  conversions, the numerator of diluted EPS. `Money`. Breaking for code that
+  constructs `IncomeStatementRow` as a full literal.
+
+- Fundamentals/statements: `CashflowRow` gains
+  `operating_cashflow_from_continuing_operations`
+  (`OperatingCashflowFromContinuingOperations`, Morningstar
+  `NetCashFlowFromContinuingOperatingActivitiesIndirect`, EQ7Q1, as sent).
+  `operating_cashflow` also includes discontinued operations' cash. `Money`.
+  Breaking for code that constructs `CashflowRow` as a full literal.
+
+- Fundamentals/statements: `IncomeStatementRow` gains
+  `foreign_exchange_gain_loss` (`ForeignExchangeGainLoss`, Morningstar
+  `GainLossOnForeignExchange`, EQLYB, a gain is positive, a child of EQYSV).
+  `CashflowRow` gains `irregular_income_adjustment`
+  (`IrregularIncomeAdjustment`, `IrregularIncomeLossNonCashAdjustment`, EQADA,
+  an expense is positive because it is added back to operating cash flow) and
+  its child `asset_retirement_obligation_accretion_adjustment`
+  (`AssetRetirementObligationAccretionAdjustment`,
+  `AccretionOfAssetRetirementObligationNonCashAdjustment`, EQXQW, as sent). All
+  are `Money`, stored with the sign Yahoo sends. Breaking for code that
+  constructs these rows as full literals.
+
 - Fundamentals/statements: `IncomeStatementRow` gains
   `irregular_income_expenses` (EQO2Y, a gain is positive and an expense
   negative), `net_investment_income` (EQYSV, income positive),
